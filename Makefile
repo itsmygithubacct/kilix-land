@@ -43,7 +43,7 @@ LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_GAME_KIT_LDLIBS)
 BIN := kilix-land
 SRC := src/main.c src/game.c src/graphics.c src/render.c src/audio.c \
 	src/conservatory.c src/pilot.c src/progress.c src/tests.c \
-	src/app.c src/app_render.c
+	src/app.c src/app_render.c src/input.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 DEPENDENCIES := $(OBJ:.o=.d)
 GRAPHICS_MANIFEST := assets/graphics/manifest.json

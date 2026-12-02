@@ -22,6 +22,10 @@
 #define LAND_AUDIO_EVENT_COUNT 14
 #define LAND_AUDIO_SOURCE_CUE_COUNT 49
 #define LAND_AUDIO_PLANT_CUE_COUNT 17
+/* Land's own synthesized cues (menus, stamps, the trial) and music loops;
+ * see tools/gen_land_audio.py. */
+#define LAND_AUDIO_LAND_CUE_COUNT 8
+#define LAND_AUDIO_MUSIC_COUNT 3
 #define LAND_DIALOGUE_TEXT_CAPACITY 192
 #define LAND_HERO_MOTION_VARIANT_COUNT 5
 #define LAND_KILIX_MAX_RIFLE_CHARGE \
@@ -366,7 +370,11 @@ typedef struct land_graphics {
 typedef struct land_audio {
     kilix_game_audio runtime;
     pcmmix_bank plant_bank;     /* the conservatory's cues; see audio.c */
+    pcmmix_bank land_bank;      /* Land's menu and trial cues */
     size_t loaded_plant_cues;
+    size_t loaded_land_cues;
+    size_t loaded_music;
+    int music;                  /* 0 none, else 1..LAND_AUDIO_MUSIC_COUNT */
 } land_audio;
 
 void land_game_init(land_state *game);
@@ -498,8 +506,18 @@ void land_audio_play(land_audio *audio, land_cast cast,
                      land_audio_event event);
 void land_audio_play_plant(land_audio *audio, uint8_t kind, float gain,
                            float pitch);
+/* cue is a land_cue (app.h); ui cues ride the UI bus, the rest SFX. */
+void land_audio_play_land(land_audio *audio, int cue, float gain,
+                          float pitch);
+/* 0 fades the music out; 1..LAND_AUDIO_MUSIC_COUNT crossfades to a loop. */
+void land_audio_set_music(land_audio *audio, int music);
+/* Each 0..1: master, music and effects (SFX and UI) bus gains. */
+void land_audio_set_volumes(land_audio *audio, float master, float music,
+                            float effects);
 void land_audio_update(land_audio *audio, float seconds);
 void land_audio_shutdown(land_audio *audio);
+bool land_audio_land_selftest(const char *asset_root, size_t *land_cues,
+                              size_t *music_loops);
 bool land_audio_assets_selftest(const char *asset_root,
                                 size_t *loaded_cues,
                                 size_t *loaded_plant_cues);

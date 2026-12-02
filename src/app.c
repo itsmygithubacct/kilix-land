@@ -1337,6 +1337,7 @@ static void step_play(land_app *app, const land_input *input)
         /* The plant owns the keys in there; main routes them. Land still
          * steps its clock so leaving restores the room cleanly. */
         land_state before = *world;
+        if (input->cancel_pressed) land_game_cancel(world);
         land_game_update(world, 0, 0, LAND_TICK_SECONDS);
         present_events(app, &before, world);
         return;

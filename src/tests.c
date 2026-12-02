@@ -644,10 +644,124 @@ static bool app_flow(const char *directory)
     return true;
 }
 
+static kittykb_event key_event(uint32_t key, kittykb_action action,
+                               uint32_t modifiers)
+{
+    kittykb_event event;
+    (void)memset(&event, 0, sizeof event);
+    event.key = key;
+    event.action = action;
+    event.modifiers = modifiers;
+    return event;
+}
+
+static bool input_mapping(void)
+{
+    land_input input;
+    kittykb_event event;
+    kittyin_mouse_event mouse;
+    kittyin_gamepad_event pad_event;
+    land_pad pad;
+    ki_td_soft_renderer renderer = {0};
+    ki_td_view view;
+    int tick;
+    int repeats = 0;
+
+    (void)memset(&input, 0, sizeof input);
+    event = key_event((uint32_t)'z', KITTYKB_ACTION_PRESS, 0u);
+    CHECK(!land_input_key(&input, &event) && input.attack_pressed &&
+          input.any_pressed, "Z attacks");
+    event = key_event(KITTYKB_KEY_UP, KITTYKB_ACTION_REPEAT, 0u);
+    CHECK(!land_input_key(&input, &event) && input.menu_delta == -1,
+          "held up repeats in menus");
+    event = key_event(KITTYKB_KEY_RIGHT, KITTYKB_ACTION_RELEASE, 0u);
+    (void)land_input_key(&input, &event);
+    CHECK(input.menu_side == 0, "a release does not move menus");
+    event = key_event((uint32_t)'d', KITTYKB_ACTION_PRESS, 0u);
+    (void)land_input_key(&input, &event);
+    CHECK(input.menu_side == 1, "D moves menus right");
+    event = key_event(KITTYKB_KEY_ESCAPE, KITTYKB_ACTION_PRESS, 0u);
+    (void)land_input_key(&input, &event);
+    event = key_event((uint32_t)'p', KITTYKB_ACTION_PRESS, 0u);
+    (void)land_input_key(&input, &event);
+    event = key_event(KITTYKB_KEY_F1, KITTYKB_ACTION_PRESS, 0u);
+    (void)land_input_key(&input, &event);
+    event = key_event((uint32_t)'T', KITTYKB_ACTION_PRESS, 0u);
+    (void)land_input_key(&input, &event);
+    CHECK(input.cancel_pressed && input.pause_pressed && input.help_pressed &&
+          input.retry_pressed, "escape, pause, help and retry keys");
+    event = key_event((uint32_t)'q', KITTYKB_ACTION_PRESS, 0u);
+    CHECK(land_input_key(&input, &event), "Q quits");
+    event = key_event((uint32_t)'c', KITTYKB_ACTION_PRESS, KITTYKB_MOD_CTRL);
+    CHECK(land_input_key(&input, &event), "Ctrl+C quits");
+
+    /* The pointer lands in logical space through the frame's origin. */
+    CHECK(ki_td_soft_renderer_init(&renderer, 960, 540) &&
+          land_render_view(&renderer, &view), "input view");
+    (void)memset(&input, 0, sizeof input);
+    (void)memset(&mouse, 0, sizeof mouse);
+    mouse.pixel_coordinates = true;
+    mouse.action = KITTYIN_MOUSE_PRESS;
+    mouse.button = 1u;
+    mouse.x = 30 + 480;
+    mouse.y = 12 + 270;
+    CHECK(land_input_mouse(&input, &mouse, &view, 30, 12) && input.click &&
+          input.pointer_valid && input.pointer_x > 238.0f &&
+          input.pointer_x < 242.0f && input.pointer_y > 133.0f &&
+          input.pointer_y < 137.0f, "left click maps to (240,135)");
+    mouse.action = KITTYIN_MOUSE_PRESS;
+    mouse.button = 3u;
+    (void)land_input_mouse(&input, &mouse, &view, 30, 12);
+    mouse.action = KITTYIN_MOUSE_WHEEL;
+    mouse.wheel_y = 1;
+    (void)land_input_mouse(&input, &mouse, &view, 30, 12);
+    CHECK(input.right_click && input.wheel == 1, "right click and wheel");
+    mouse.pixel_coordinates = false;
+    CHECK(!land_input_mouse(&input, &mouse, &view, 30, 12),
+          "cell coordinates are refused");
+    ki_td_soft_renderer_destroy(&renderer);
+
+    /* A pad: A interacts, Start pauses, the stick walks and repeats. */
+    (void)memset(&pad, 0, sizeof pad);
+    (void)memset(&input, 0, sizeof input);
+    (void)memset(&pad_event, 0, sizeof pad_event);
+    pad_event.kind = KITTYIN_GAMEPAD_BUTTON;
+    pad_event.control = 0u;
+    pad_event.value = 1;
+    land_pad_event(&pad, &pad_event, &input);
+    pad_event.control = 7u;
+    land_pad_event(&pad, &pad_event, &input);
+    pad_event.control = 2u;
+    pad_event.initial = true;
+    land_pad_event(&pad, &pad_event, &input);
+    CHECK(input.interact_pressed && input.pause_pressed &&
+          !input.attack_pressed, "pad buttons (initial state ignored)");
+    pad_event.initial = false;
+    pad_event.kind = KITTYIN_GAMEPAD_AXIS;
+    pad_event.control = 1u;
+    pad_event.value = -32000;
+    land_pad_event(&pad, &pad_event, &input);
+    for (tick = 0; tick < 40; ++tick) {
+        (void)memset(&input, 0, sizeof input);
+        land_pad_tick(&pad, &input);
+        CHECK(input.move_y == -1, "stick walks up");
+        if (input.menu_delta == -1) repeats++;
+    }
+    CHECK(repeats == 4, "stick repeats in menus (%d)", repeats);
+    pad_event.value = 0;
+    land_pad_event(&pad, &pad_event, &input);
+    (void)memset(&input, 0, sizeof input);
+    land_pad_tick(&pad, &input);
+    CHECK(input.move_y == 0 && input.menu_delta == 0, "stick released");
+    return true;
+}
+
 int land_test_app(const char *directory)
 {
-    if (!directory || !app_flow(directory)) return EXIT_FAILURE;
-    (void)printf("PASS app title=menus settings=persisted help=4-pages "
+    if (!directory || !input_mapping() || !app_flow(directory))
+        return EXIT_FAILURE;
+    (void)printf("PASS app input=keys+mouse+pad title=menus "
+                 "settings=persisted help=4-pages "
                  "pause=freezes click-to-talk=yes trial=results+records "
                  "continue=restored attract=demo-only\n");
     return EXIT_SUCCESS;

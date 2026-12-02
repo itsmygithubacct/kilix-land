@@ -59,6 +59,27 @@ typedef struct land_input {
 void land_input_clear_edges(land_input *input);
 void land_input_merge(land_input *pending, const land_input *current);
 
+/* input.c: one device event into a land_input. land_input_key returns true
+ * for quit (Q or Ctrl+C). Mouse coordinates are terminal pixels; origin is
+ * where the frame sits in the terminal. */
+bool land_input_key(land_input *input, const kittykb_event *event);
+bool land_input_mouse(land_input *input, const kittyin_mouse_event *mouse,
+                      const ki_td_view *view, int origin_x, int origin_y);
+
+#define LAND_PAD_AXES 8
+typedef struct land_pad {
+    bool connected;
+    int16_t axes[LAND_PAD_AXES];
+    int last_x;
+    int last_y;
+    int repeat;
+} land_pad;
+
+void land_pad_event(land_pad *pad, const kittyin_gamepad_event *event,
+                    land_input *input);
+/* Once per tick: the stick and d-pad as held motion and repeating menus. */
+void land_pad_tick(land_pad *pad, land_input *input);
+
 /* Land's own cues, after the four casts' 56 slots in the shared bank. */
 typedef enum land_cue {
     LAND_CUE_MENU_MOVE = 0,
