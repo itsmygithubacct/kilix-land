@@ -3,14 +3,14 @@
  * (origin/main), never from its checked-out branch or working tree, so an
  * in-flight art or balance pass in another repository cannot reach Kilix Land
  * until that repository publishes it.
- * Source content digest: 88a36eae6c554a23efc04b5c3930688439fc2f476babe1027f231cf21816a05a
+ * Source content digest: 9f1ea01e26486feeb1a471eb45b148268ba34559dc0b53bc4f65de3993b1c1a6
  */
 #ifndef KILIX_LAND_SOURCE_PARITY_H
 #define KILIX_LAND_SOURCE_PARITY_H
 
-#define LAND_PARITY_LEGEND_SOURCE_COMMIT "cb9938b611f9"
-#define LAND_PARITY_CHUM_SOURCE_COMMIT "6ca04aee0d95"
-#define LAND_PARITY_FANTASY_SOURCE_COMMIT "55c80e2b1c1a"
+#define LAND_PARITY_LEGEND_SOURCE_COMMIT "03352b8c1e75"
+#define LAND_PARITY_CHUM_SOURCE_COMMIT "2d556b21adb2"
+#define LAND_PARITY_FANTASY_SOURCE_COMMIT "81b6456fe53e"
 #define LAND_PARITY_PLEB_SOURCE_COMMIT "42829b631c9f"
 
 #define LAND_PARITY_LEGEND_PLAYER_HP 6
@@ -99,7 +99,7 @@
     X("CHORUS PROXY", 32, 2, 10, 59, true, 1, 100, 0, 3, 1, 8, 6, 11, 0, false, 0)
 
 #define LAND_PARITY_FANTASY_ENEMIES(X) \
-    X("SLIME KNIGHT", 34, 2, 7, 36, false, 0, 100, 0, 5, 1, 0, 0, 0, 1, false, 0) \
+    X("BOGJELLY KNIGHT", 34, 2, 7, 36, false, 0, 100, 0, 5, 1, 0, 0, 0, 1, false, 0) \
     X("CAVE MOTH", 27, 1, 5, 40, true, 1, 100, 0, 5, 1, 0, 0, 1, 1, false, 0) \
     X("MARCH WOLF", 42, 3, 9, 44, false, 2, 100, 0, 5, 1, 0, 0, 2, 2, false, 0) \
     X("ARCHIVE WISP", 38, 1, 8, 42, true, 3, 100, 0, 5, 1, 0, 0, 1, 3, false, 0) \
