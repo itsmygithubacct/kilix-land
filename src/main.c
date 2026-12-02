@@ -1872,7 +1872,9 @@ static void usage(const char *program)
         "--room-render-test FILE | --render-test FILE | "
         "--cast-render-test DIR | --training-render-test DIR | "
         "--walk-render-test DIR | --conservatory-test DIR | "
-        "--conservatory-render-test DIR | --audio-test | --version]\n",
+        "--conservatory-render-test DIR | --trial-test | "
+        "--progress-test DIR | --app-test DIR | --app-render-test DIR | "
+        "--audio-test | --version]\n",
         program);
 }
 
@@ -1909,7 +1911,7 @@ int main(int argc, char **argv)
     if (argc == 3 && strcmp(argv[1], "--app-render-test") == 0)
         return land_test_app_render(argv[2], asset_root());
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("kilix-land 0.4.0\n");
+        (void)printf("kilix-land 0.5.0\n");
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

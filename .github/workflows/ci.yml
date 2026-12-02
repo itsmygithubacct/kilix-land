@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential zlib1g-dev python3 python3-pil
+
+      - name: Build
+        run: make
+
+      - name: Test
+        run: make test
+
+      - name: Keep the headless renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renders
+          path: |
+            build/app-render-test/
+            build/cast-preview/
+            build/training-preview/
+          if-no-files-found: ignore

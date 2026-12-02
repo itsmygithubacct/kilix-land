@@ -1,72 +1,103 @@
 # Kilix Land
 
-Kilix Land is a terminal-native conversation room that brings four Kilix game
-casts together. Choose a protagonist and their three matching allies arrive
-with them:
+Kilix Land is a terminal-native crossover room for four Kilix games. Pick a
+hero and their three allies arrive with them; talk with the crew, step into
+your cast's training range for a five-opponent **Range Trial**, chase medals
+and passport stamps, or walk up to the conservatory to tend a real
+houseplant that keeps growing while you are away.
 
-- **Legend of Kilix:** Kilix, Ember Badger, Beacon Keeper, and Hare Courier
-- **Chumrunner:** Rook, Cipher, Patch, and Mara Velle
-- **Kilix Fantasy:** Arden, Mira, Sol, and Tamsin
-- **Pleb Bound:** Pip, Mo, Dot, and Beryl
+![The title plaza](docs/title.png)
 
-Each selection also changes the room:
+- **Legend of Kilix:** Kilix, Ember Badger, Beacon Keeper and Hare Courier,
+  in the Hearthmarket beacon workshop
+- **Chumrunner:** Rook, Cipher, Patch and Mara Velle, in the Null Market
+  crew safehouse
+- **Kilix Fantasy:** Arden, Mira, Sol and Tamsin, in the Emberlight guild
+  common room
+- **Pleb Bound:** Pip, Mo, Dot and Beryl, in the Maple Loop repair-library
+  workroom
 
-- **Legend of Kilix:** Hearthmarket beacon workshop
-- **Chumrunner:** Null Market crew safehouse
-- **Kilix Fantasy:** Emberlight guild common room
-- **Pleb Bound:** Maple Loop repair-library workroom
+## What's in it
 
-Walk through the right edge of any room to enter that cast's training range.
-The range uses a real backdrop and enemy atlas from the selected game, rolls a
-random non-boss opponent from that game's roster, and gives the protagonist
-their source-game standard attack. Opponents also advance or strafe, use their
-authored attack pose, telegraph a captured target, deal source-game damage,
-and reset the duel after knocking the protagonist out.
+- **Conversations.** Each ally has a first story and a repeat line, and
+  something new to say once your crew has cleared its trial: 36 scripted
+  exchanges across the four casts.
+- **The training range.** Each cast fights with its source game's standard
+  attack against that game's real enemy roster, with telegraphed enemy
+  attacks you can dodge.
+- **The Range Trial.** Press Enter in the range for a countdown and five
+  opponents in a row, each tougher than the last, ending with a champion.
+  Health carries over and each cleared round heals 25%. Hits score by damage
+  and chain into a combo worth up to ×3.0. Dodges, clean rounds and beating
+  par add more. The run ends on a results card with a bronze, silver, gold or
+  platinum medal, and your top five runs per crew are kept.
+- **Records and stamps.** Twelve passport stamps reward talking to everyone,
+  knockouts, flawless runs, long chains, dodging and visiting the
+  conservatory. The Records screen shows each crew's medal, best combo,
+  knockouts and score table.
+- **The conservatory.** A real
+  [pleb-plant-grower](https://github.com/itsmygithubacct/pleb-plant-grower)
+  houseplant lives here, on the wall clock.
+- **Presentation.** Title screen, pause menu, settings, a four-page
+  how-to-play, fades, hit-stop, screen shake, particles, damage and combo
+  numbers, round banners, a low-health pulse, and title, plaza and trial
+  music. Leave the title alone for 20 seconds and a demo plays itself.
 
-Walk up through the top-left of the social room, under the CONSERVATORY
-marker, to reach the third location: a conservatory holding a real
-[pleb-plant-grower](https://github.com/itsmygithubacct/pleb-plant-grower)
-houseplant. It keeps growing on the wall clock while you are elsewhere in Land
-or not playing at all, and it saves separately from the standalone game.
+![A Range Trial against Chumrunner's champion](docs/trial.png)
 
-![Choose a protagonist and matching cast](docs/cast-menu.png)
+![The results card and the Records screen](docs/results-and-records.png)
 
-The rooms, proximity prompts, portrait cards, typewriter dialogue, progress
-dots, and cast list are rendered with `kilix-ui`. PNG loading, validation,
-caching, and atlas slicing go through `kilix-assets`; the 60 Hz input and
-simulation loop follows the same `kilix-game-kit` and
-`kilix-top-down-engine` integration used by `../legend-of-kilix`.
+## Requirements
+
+- A terminal with the Kitty graphics protocol: Kilix, Kitty, Ghostty or
+  WezTerm. The game draws pixels, not characters, and refuses to start
+  elsewhere (tmux and plain xterm included).
+- Linux or another POSIX system with a C11 compiler, `make` and zlib
+  (`build-essential zlib1g-dev` on Debian/Ubuntu).
+- Python 3 with Pillow for `make test` and the asset tools
+  (`python3 python3-pil`).
+- Optional: a gamepad on Linux (`/dev/input/js0`–`js3`) and an audio device.
+  Without audio the game plays silently.
 
 ## Build and run
 
 ```sh
+git clone --recursive https://github.com/itsmygithubacct/kilix-land.git
+cd kilix-land
 make
 ./kilix-land
 ```
 
-Use a terminal with Kitty graphics support, such as Kilix, Kitty, Ghostty, or
-WezTerm.
+In an existing checkout without submodules, run
+`git submodule update --init --recursive` first. Set `KILIX_LAND_ASSETS` to
+the project root if you launch the executable from another directory.
+`./kilix-land --version` prints the version; any unknown flag prints the
+list of test and render flags.
 
-Controls:
+### Controls
 
-- Up/Down or W/S in the cast menu: preview a different protagonist and crew.
-- Enter or Space in the cast menu: start with the selected cast.
-- Hold WASD or the arrow keys in the room: walk continuously.
-- Walk through the right edge: enter the selected cast's training range.
-- Walk up under the CONSERVATORY marker: enter the conservatory.
-- Z in the training range: swing Kilix's rifle butt, Rook's pistol butt,
-  Arden's Bronze Blade, or Pip's Bent Bat even when no target is in reach.
-- Tap X as Kilix or Rook to enter aim mode. Move the 2D reticle with WASD
-  or the arrow keys, then press Z to fire the exact displayed trajectory.
-  Tap X or press Escape to cancel aim mode.
-- R as Rook: reload the Ares Predator from the displayed reserve.
-- Move clear of an enemy's red target marker before impact to dodge a ranged
-  shot; keep space from melee opponents when they begin their lunge.
-- Enter or Space near an ally: talk, reveal the current line, or continue.
-- C: reopen the cast menu and switch the whole room cast.
-- Escape: close dialogue, return from the cast menu, leave training or the
-  conservatory, or exit from the social room.
-- Q or Ctrl-C: exit.
+| Action | Keyboard | Mouse | Gamepad |
+| --- | --- | --- | --- |
+| Walk / move the aim reticle | WASD or arrows | click the floor | left stick or d-pad |
+| Talk, next line, confirm | Enter or Space | click an ally or a line | A |
+| Start the Range Trial | Enter in the range | pause menu | A |
+| Attack | Z (or J) | left click in the range | X |
+| Aim mode (Kilix, Rook) | X (or K) | right click; the reticle follows | Y |
+| Reload (Rook) | R | | LB |
+| Change crew | C | | Back |
+| Pause menu | Escape or P | | Start |
+| Back / close | Escape | | B |
+| Retry a trial from results | T | click RETRY | RB |
+| Help | H or F1 | | |
+| Quit | Q or Ctrl-C | | |
+
+Menus take arrows, WASD, the mouse wheel and hover/click, and the stick.
+Left and right change a setting's value.
+
+Walk through the right edge of the room to reach the range. Walk up under the
+CONSERVATORY marker to reach the plant. In the range, move clear of an
+enemy's red target marker before it lands to dodge a shot, and keep your
+distance from melee opponents when they start their lunge.
 
 In the conservatory the letters are the plant's care verbs, not movement.
 A strip along the bottom names the ones in use, and H opens the full list:
@@ -78,8 +109,26 @@ A strip along the bottom names the ones in use, and H opens the full list:
 - Escape closes the key list, calendar, journal, or away report first, and
   otherwise walks back out to the crew.
 
-Set `KILIX_LAND_ASSETS` to the project root if launching the executable from a
-different working directory.
+### Settings
+
+![Pause, settings, help and the attract demo](docs/menus.png)
+
+| Setting | Values |
+| --- | --- |
+| Difficulty | Easy, Normal, Hard. Normal plays exactly like the source games. Easy halves incoming damage, slows enemy wind-ups and recovery, and scores ×0.75. Hard deals 1.5× damage, quickens wind-ups and recovery, and scores ×1.5. Platinum needs Normal or Hard. |
+| Master, music, effects volume | 0–10 |
+| Text speed | Slow, Normal, Fast, Instant |
+| Screen shake, damage numbers, control hints | On / Off |
+| Motion | 30 FPS (default) or 60 FPS frames to the terminal |
+
+### Saved progress
+
+Settings, records, stamps, the last crew and conversations heard are saved
+to `$XDG_DATA_HOME/kilix-land/progress.txt` (normally
+`~/.local/share/kilix-land/progress.txt`). It is a small text file, written
+atomically, and a damaged one is repaired value by value rather than
+discarded. Without a usable home directory the game still plays but does not
+save. The conservatory keeps its own save beside it.
 
 ## Cast behavior
 
@@ -87,9 +136,10 @@ different working directory.
 
 Each cast has its own research-grounded background, room title, names, colors,
 portraits, and six conversation paths (a first and repeat exchange for each of
-three allies), for 24 scripted exchanges across the four casts. Switching
-casts changes the complete scene and resets conversation history so the new
-crew starts fresh.
+three allies), for 24 scripted exchanges across the four casts, plus one
+exchange per ally that opens only after the crew clears its trial. Switching
+casts changes the complete scene, and each crew remembers, across sessions,
+which of its stories you have already heard.
 
 Kilix uses Legend of Kilix's byte-identical 16×8 player atlas, exact direction
 rows, and native 64×64 draw size. Because its authored walk cells all hold one
@@ -230,14 +280,25 @@ The test suite checks:
 - that Land and pleb-plant-grower build from one `kilix-game-sdk` commit;
 - menu wrapping, cast confirmation, all four cast profiles, and all 24
   first/repeat dialogue scripts;
+- the Range Trial: rosters, toughness, combo, medal rules, the countdown
+  freeze, failing back to free practice, difficulty ordering, and the demo
+  pilot clearing every crew's trial deterministically on Normal and Easy;
+- saved progress: score tables, stamps, an atomic byte-identical round
+  trip, damaged files repaired, and the world restored from a save;
+- input from keys, the mouse and a gamepad, and the whole app flow driven
+  tick by tick: title, settings persisting, help, pause freezing the world,
+  click-to-talk, a full trial into results and records, Continue after a
+  restart, and the attract demo leaving progress untouched;
+- 22 headless frames of every screen at 800x450, 960x540 and 1280x720
+  under `build/app-render-test/`;
 - the conservatory door for every cast: entering only through the marked
   stretch of wall, the room standing still inside, and Escape returning the
   player beneath it;
-- all 21 runtime graphics resources—including four social backgrounds, four
+- all 25 runtime graphics resources—including four social backgrounds, four
   source-game training backdrops, four enemy atlases, and the generated
   in-memory mirror cells;
-- all 49 source-game WAV cues and all 17 plant cues through an offline mixer
-  render;
+- all 49 source-game WAV cues, all 17 plant cues, and Land's 8 cues and 3
+  music loops through an offline mixer render;
 - headless menu, room, and dialogue scenes;
 - room and dialogue output for every cast under `build/cast-preview/`;
 - source-enemy and in-progress attack output for every training range under
@@ -250,6 +311,9 @@ The test suite checks:
   directory, and play without one;
 - the door, the plant, its key list and calendar, and the plant at 800x450
   and 1280x720 under `build/conservatory-preview/`.
+
+`python3 tools/make_docs_screens.py` rebuilds the screenshots in `docs/` from
+those renders.
 
 `make sanitize` rebuilds with clang's address and undefined-behavior
 sanitizers, with leak detection on, and runs the same suite.
@@ -274,3 +338,10 @@ Clone with `--recurse-submodules`, or run
 `git submodule update --init --recursive` in an existing checkout. The
 top-level Makefile builds and links these libraries directly. Graphics
 provenance is recorded in [`assets/graphics/README.md`](assets/graphics/README.md).
+
+## License
+
+The source code is MIT ([LICENSE](LICENSE)). Everything under `assets/` is
+CC BY-NC-SA 4.0 ([assets/LICENSE](assets/LICENSE)); where each asset came
+from is in [assets/PROVENANCE.md](assets/PROVENANCE.md). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).

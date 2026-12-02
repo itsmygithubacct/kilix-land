@@ -39,5 +39,7 @@ author, and several of them are not public. The copies here are offered under
 this license; that grant covers these copies only and does not enlarge any
 rights in the source games themselves.
 
-`assets/graphics/PROMPTS.md` records the prompts behind originally generated
-images, and `assets/graphics/manifest.json` their hashes.
+Kilix Land's own title, emblem, medal and stamp art was generated for it, and
+its interface sounds and music are synthesized by `tools/gen_land_audio.py`.
+`assets/PROVENANCE.md` lists every group, and `assets/graphics/manifest.json`
+the graphics hashes.
