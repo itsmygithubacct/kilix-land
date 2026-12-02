@@ -18,10 +18,14 @@
 #define LAND_LEGEND_AIM_SPEED 180.0f
 #define LAND_ACTOR_COUNT 4
 #define LAND_CAST_COUNT 4
-#define LAND_GRAPHICS_COUNT 21
+#define LAND_GRAPHICS_COUNT 25
 #define LAND_AUDIO_EVENT_COUNT 14
 #define LAND_AUDIO_SOURCE_CUE_COUNT 49
 #define LAND_AUDIO_PLANT_CUE_COUNT 17
+/* Land's own synthesized cues (menus, stamps, the trial) and music loops;
+ * see tools/gen_land_audio.py. */
+#define LAND_AUDIO_LAND_CUE_COUNT 8
+#define LAND_AUDIO_MUSIC_COUNT 3
 #define LAND_DIALOGUE_TEXT_CAPACITY 192
 #define LAND_HERO_MOTION_VARIANT_COUNT 5
 #define LAND_KILIX_MAX_RIFLE_CHARGE \
@@ -36,6 +40,60 @@
 #define LAND_ENEMY_INITIAL_COOLDOWN_TICKS 84
 #define LAND_PLAYER_RECOVERY_TICKS \
     LAND_PARITY_LEGEND_KNOCKOUT_TICKS
+
+/* Difficulty only reshapes the range opponents' tempo and damage. NORMAL is
+ * the source games' own numbers, so every parity check runs at NORMAL. */
+typedef enum land_difficulty {
+    LAND_DIFFICULTY_EASY = 0,
+    LAND_DIFFICULTY_NORMAL = 1,
+    LAND_DIFFICULTY_HARD = 2,
+    LAND_DIFFICULTY_COUNT = 3
+} land_difficulty;
+
+/* The Range Trial: five fixed opponents per cast, the last a champion. */
+#define LAND_TRIAL_ROUNDS 5
+#define LAND_TRIAL_COUNTDOWN_TICKS 180
+#define LAND_TRIAL_HEAL_PERCENT 25
+
+typedef enum land_trial_phase {
+    LAND_TRIAL_OFF = 0,
+    LAND_TRIAL_COUNTDOWN = 1,
+    LAND_TRIAL_FIGHT = 2,
+    LAND_TRIAL_CLEARED = 3,
+    LAND_TRIAL_FAILED = 4
+} land_trial_phase;
+
+typedef enum land_medal {
+    LAND_MEDAL_NONE = -1,
+    LAND_MEDAL_BRONZE = 0,
+    LAND_MEDAL_SILVER = 1,
+    LAND_MEDAL_GOLD = 2,
+    LAND_MEDAL_PLATINUM = 3,
+    LAND_MEDAL_COUNT = 4
+} land_medal;
+
+/* One-shot happenings the shell turns into sound, particles and records.
+ * The world only ever sets bits; whoever presents them clears the mask. */
+enum {
+    LAND_EVENT_HIT = 1u << 0,
+    LAND_EVENT_WHIFF = 1u << 1,
+    LAND_EVENT_CRITICAL = 1u << 2,
+    LAND_EVENT_ENEMY_KO = 1u << 3,
+    LAND_EVENT_PLAYER_HURT = 1u << 4,
+    LAND_EVENT_PLAYER_KO = 1u << 5,
+    LAND_EVENT_DODGE = 1u << 6,
+    LAND_EVENT_ROUND_CLEAR = 1u << 7,
+    LAND_EVENT_TRIAL_CLEAR = 1u << 8,
+    LAND_EVENT_TRIAL_FAIL = 1u << 9,
+    LAND_EVENT_COUNTDOWN = 1u << 10,
+    LAND_EVENT_GO = 1u << 11,
+    LAND_EVENT_TALK_DONE = 1u << 12,
+    LAND_EVENT_ENTER_TRAINING = 1u << 13,
+    LAND_EVENT_LEAVE_TRAINING = 1u << 14,
+    LAND_EVENT_ENTER_CONSERVATORY = 1u << 15,
+    LAND_EVENT_TRIAL_START = 1u << 16,
+    LAND_EVENT_ENEMY_SPAWN = 1u << 17
+};
 
 typedef enum land_mode {
     LAND_MODE_ROOM = 0,
@@ -94,7 +152,12 @@ typedef enum land_graphic {
     LAND_GRAPHIC_LEGEND_ENEMIES = 17,
     LAND_GRAPHIC_CHUM_ENEMIES = 18,
     LAND_GRAPHIC_FANTASY_ENEMIES = 19,
-    LAND_GRAPHIC_PLEB_ENEMIES = 20
+    LAND_GRAPHIC_PLEB_ENEMIES = 20,
+    /* Land's own art: title plaza, emblem, medal and stamp strips. */
+    LAND_GRAPHIC_TITLE = 21,
+    LAND_GRAPHIC_EMBLEM = 22,
+    LAND_GRAPHIC_MEDALS = 23,
+    LAND_GRAPHIC_STAMPS = 24
 } land_graphic;
 
 typedef enum land_attack {
@@ -260,6 +323,37 @@ typedef struct land_state {
     float enemy_attack_target_x;
     float enemy_attack_target_y;
     char toast[96];
+
+    /* Overhaul systems. None of them change a source calculation at
+     * NORMAL difficulty; they only score, pace and remember it. */
+    land_difficulty difficulty;
+    land_trial_phase trial_phase;
+    int trial_round;
+    int trial_phase_ticks;
+    int trial_ticks;
+    int trial_score;
+    int trial_hits_taken;
+    int trial_round_hits_taken;
+    int trial_bonus_time;
+    int trial_bonus_flawless;
+    land_medal trial_medal;
+    bool champion;
+    int combo;
+    int best_combo;
+    int ranged_streak;
+    int best_ranged_streak;
+    int session_kos;
+    int session_dodges;
+    uint32_t events;
+    int event_actor;
+    int event_damage;
+    int event_points;
+    float event_x;
+    float event_y;
+    /* Bit per cast: that cast's trial has been cleared at least once, which
+     * unlocks one trial conversation per ally (trial_talked_mask). */
+    uint32_t trial_cleared_mask;
+    uint32_t trial_talked_mask;
 } land_state;
 
 typedef struct land_graphics {
@@ -276,7 +370,11 @@ typedef struct land_graphics {
 typedef struct land_audio {
     kilix_game_audio runtime;
     pcmmix_bank plant_bank;     /* the conservatory's cues; see audio.c */
+    pcmmix_bank land_bank;      /* Land's menu and trial cues */
     size_t loaded_plant_cues;
+    size_t loaded_land_cues;
+    size_t loaded_music;
+    int music;                  /* 0 none, else 1..LAND_AUDIO_MUSIC_COUNT */
 } land_audio;
 
 void land_game_init(land_state *game);
@@ -285,6 +383,8 @@ bool land_game_interact(land_state *game);
 bool land_game_attack(land_state *game);
 bool land_game_reload(land_state *game);
 void land_game_set_aiming(land_state *game, bool aiming);
+/* Pointer aiming: places the reticle (clamped) while aim mode is up. */
+void land_game_aim_at(land_state *game, float x, float y);
 bool land_game_target_locked(const land_state *game);
 int land_rook_range(const land_state *game);
 int land_rook_hit_chance(const land_state *game);
@@ -293,6 +393,34 @@ void land_game_open_cast_select(land_state *game);
 void land_game_move_cast_cursor(land_state *game, int delta);
 bool land_game_confirm_cast(land_state *game);
 bool land_game_validate(const land_state *game, char *error, size_t error_size);
+
+/* Range Trial. start refuses outside the range, while knocked out, or when
+ * a trial is already running; end returns to free practice. */
+bool land_game_start_trial(land_state *game);
+void land_game_end_trial(land_state *game);
+bool land_trial_active(const land_state *game);
+int land_trial_roster_kind(land_cast cast, int round);
+int land_trial_par_seconds(land_cast cast);
+int land_trial_enemy_hp(int base_hp, int round);
+int land_trial_combo_multiplier_tenths(int combo);
+land_medal land_trial_medal_for(land_cast cast, land_difficulty difficulty,
+                                int seconds, int hits_taken);
+const char *land_medal_name(land_medal medal);
+const char *land_difficulty_name(land_difficulty difficulty);
+void land_game_set_difficulty(land_state *game, land_difficulty difficulty);
+
+/* The demo pilot (pilot.c): attract mode and the trial tests drive the
+ * world through it with the same edges a player presses. */
+typedef struct land_pilot_command {
+    int move_x;
+    int move_y;
+    bool attack;
+    bool aim;
+    bool reload;
+} land_pilot_command;
+
+void land_pilot_fight(const land_state *game, land_pilot_command *command);
+void land_pilot_apply(land_state *game, const land_pilot_command *command);
 
 land_cast land_visible_cast(const land_state *game);
 const char *land_cast_name(land_cast cast);
@@ -330,6 +458,35 @@ bool land_graphics_hero_motion_cell(
 bool land_render(ki_td_soft_renderer *renderer, const land_state *game,
                  const land_graphics *graphics);
 
+/* What the shell changes about a world frame. Zeroed options draw exactly
+ * what land_render draws. */
+typedef struct land_scene_options {
+    float shake_x;            /* logical pixels */
+    float shake_y;
+    bool hide_chrome;         /* header, prompts, toasts, HUD: demo/title */
+    bool hide_hints;          /* header control strip */
+    bool hide_header;         /* the whole header: the demo draws its own */
+    bool show_medals;         /* medal badges in the cast menu */
+    land_medal cast_medals[LAND_CAST_COUNT];
+} land_scene_options;
+
+/* Draws the world without packing the frame, so overlays can follow. */
+bool land_render_scene(ki_td_soft_renderer *renderer, const land_state *game,
+                       const land_graphics *graphics,
+                       const land_scene_options *options);
+bool land_render_view(ki_td_soft_renderer *renderer, ki_td_view *view);
+/* One actor of a world state, at its world position; the title screen
+ * poses the four heroes with it. */
+void land_render_actor(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                       const land_state *game, const land_graphics *graphics,
+                       int actor);
+/* Land's text: 8x16 glyphs scaled to the view, with a drop shadow. */
+void land_render_text(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                      float x, float y, const char *text, uint32_t color,
+                      int size);
+int land_render_text_width(const ki_td_view *view, const char *text,
+                           int size);
+
 /* What Land's strip says over the conservatory. The plant draws its own
  * screens but not its keys: the bindings are the host's, so Land names them. */
 typedef enum land_conservatory_hint {
@@ -349,8 +506,18 @@ void land_audio_play(land_audio *audio, land_cast cast,
                      land_audio_event event);
 void land_audio_play_plant(land_audio *audio, uint8_t kind, float gain,
                            float pitch);
+/* cue is a land_cue (app.h); ui cues ride the UI bus, the rest SFX. */
+void land_audio_play_land(land_audio *audio, int cue, float gain,
+                          float pitch);
+/* 0 fades the music out; 1..LAND_AUDIO_MUSIC_COUNT crossfades to a loop. */
+void land_audio_set_music(land_audio *audio, int music);
+/* Each 0..1: master, music and effects (SFX and UI) bus gains. */
+void land_audio_set_volumes(land_audio *audio, float master, float music,
+                            float effects);
 void land_audio_update(land_audio *audio, float seconds);
 void land_audio_shutdown(land_audio *audio);
+bool land_audio_land_selftest(const char *asset_root, size_t *land_cues,
+                              size_t *music_loops);
 bool land_audio_assets_selftest(const char *asset_root,
                                 size_t *loaded_cues,
                                 size_t *loaded_plant_cues);

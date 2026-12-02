@@ -1,0 +1,71 @@
+# Changelog
+
+## 0.5.0 — 2026-12-02
+
+The overhaul: Kilix Land becomes a complete game around its crossover room.
+
+### Added
+
+- **Range Trial.** Press Enter in any training range for a countdown and
+  five opponents from that game's roster, each tougher than the last, with a
+  champion in the final round. Health carries between rounds, and each clear
+  heals 25%. Scoring comes from damage, a combo multiplier up to ×3.0,
+  dodges, clean rounds, a time bonus against par and a flawless bonus. Every
+  run earns a bronze, silver, gold or platinum medal, and each crew keeps its
+  top five scores.
+- **Difficulty.** Easy, Normal and Hard. Normal keeps the source games'
+  numbers exactly.
+- **After-trial conversations.** Each ally has one new exchange, offered once,
+  after the crew clears its trial.
+- **Title screen** with original plaza art, emblem, the four heroes and a
+  rippling logo. An **attract demo** plays a talk and a trial by itself after
+  20 idle seconds.
+- **Pause menu, settings, a four-page how-to-play, records, and a results
+  card** with a medal pop-in and a score count-up.
+- **Twelve passport stamps**, with toasts when earned and a stamp board in
+  Records.
+- **Saved progress** in `$XDG_DATA_HOME/kilix-land/progress.txt`. It holds
+  settings, scores, medals, stamps, knockouts, the conversations heard and the
+  last crew, written atomically and repaired rather than discarded when
+  damaged. *Continue* resumes the last crew.
+- **Mouse.** Hover and click every menu and use the wheel. Click to walk, or
+  click an ally to walk over and talk. Click to attack. Right-click to aim, and
+  the reticle follows the pointer.
+- **Gamepad** on Linux joysticks: stick and d-pad, A/B/X/Y, LB, RB, Back and
+  Start.
+- **Juice.** Hit-stop, screen shake, sparks and rings, KO bursts, damage,
+  combo, miss and dodge numbers, round banners, a low-health pulse, fades,
+  and drifting motes on the title and in the rooms.
+- **Music and cues.** Title, plaza and trial loops, plus menu, stamp,
+  fanfare, countdown, go and combo sounds. All are synthesized by
+  `tools/gen_land_audio.py`, with master, music and effects volumes.
+- **Settings:** text speed, screen shake, damage numbers, control hints, and
+  30 or 60 FPS output.
+- **Tests:** `--trial-test`, `--progress-test`, `--app-test` (input
+  mapping and the whole app flow, tick by tick), and `--app-render-test`
+  (22 frames at three sizes). All are part of `make test`.
+- `tools/make_docs_screens.py`, `assets/PROVENANCE.md`, this changelog, and
+  GitHub Actions CI running `make test` on a recursive checkout.
+
+### Changed
+
+- Escape in the crew room opens the pause menu instead of quitting. Q and
+  Ctrl-C still quit from anywhere.
+- The header's control strip is right-aligned and shorter. It gives way to the
+  cast menu, the trial's score line and the demo.
+- HUD fixes: player and enemy panels no longer overlap their meters, Pip's
+  timing label clears its bar, and the cast menu's crew line no longer
+  overflows.
+- Each crew remembers which stories you have heard, across sessions.
+
+## 0.4.0 — 2026-10-21
+
+- The conservatory: pleb-plant-grower is embedded as Land's third location.
+- Source parity follows the source games' published `main`.
+- Room and range text fit Land's glyphs.
+
+## Earlier
+
+- 2026-07-27 onward: the four-cast crossover room, per-cast rooms and
+  dialogue, source-game training ranges with parity-checked combat, art and
+  audio, and the unified Kilix game SDK.

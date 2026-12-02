@@ -18,6 +18,9 @@
 #define PLAYER_DEFEAT_REACTION_TICKS 10
 #define PLAYER_DEFEAT_FALL_TICKS 18
 
+/* The options of the frame being drawn; NULL outside land_render_scene. */
+static const land_scene_options *scene_options;
+
 static int text_scale(const ki_td_view *view)
 {
     return view->scale >= 1.85f ? 2 : 1;
@@ -1076,31 +1079,49 @@ static void draw_header(ki_td_soft_renderer *renderer, const ki_td_view *view,
                         sr_canvas *canvas, const land_state *game)
 {
     char title[40];
-    const char *controls = "WASD  ENTER TALK  C CAST  Q EXIT";
+    const char *controls = "ENTER TALK  C CREW  ESC MENU";
     (void)snprintf(title, sizeof title, "%s / %s",
                    game->location == LAND_LOCATION_TRAINING ?
                    "TRAINING" :
                    land_cast_room_name(land_visible_cast(game)),
                    land_actor_name(game, LAND_ACTOR_HERO));
-    ki_td_soft_fill_rect(renderer, view, 8.0f, 7.0f, 178.0f, 21.0f,
+    if (scene_options && scene_options->hide_header) return;
+    ki_td_soft_fill_rect(renderer, view, 8.0f, 7.0f,
+                         15.0f + 8.0f * (float)strlen(title), 21.0f,
                          UINT32_C(0x070b14), 0.84f);
     ki_td_soft_fill_rect(renderer, view, 8.0f, 7.0f, 3.0f, 21.0f,
                          COLOR_GOLD, 1.0f);
     text_at(canvas, view, 17.0f, 9.0f, title, COLOR_INK);
 
-    ki_td_soft_fill_rect(renderer, view, 195.0f, 7.0f, 277.0f, 21.0f,
-                         UINT32_C(0x070b14), 0.78f);
+    /* The cast menu carries its own keys; a running trial's strip is the
+     * app's score line. */
+    if ((scene_options && scene_options->hide_hints) ||
+        game->mode == LAND_MODE_CAST_SELECT || land_trial_active(game))
+        return;
     if (game->location == LAND_LOCATION_TRAINING) {
         if (game->cast == LAND_CAST_CHUMRUNNER)
             controls = game->aiming ?
                        "WASD AIM  Z FIRE  X LOWER  R LOAD" :
-                       "WASD  Z BUTT  X AIM  R LOAD  ESC";
+                       "Z BUTT  X AIM  R LOAD  ENTER TRIAL";
         else if (game->cast == LAND_CAST_LEGEND)
-            controls = "WASD  X AIM  Z USE  ESC  C CAST";
+            controls = game->aiming ? "WASD AIM  Z FIRE  X LOWER" :
+                       "WASD  Z BUTT  X AIM  ENTER TRIAL";
         else
-            controls = "WASD  Z SWING  ESC BACK  C CAST";
+            controls = "WASD  Z SWING  ENTER TRIAL";
+        if (land_trial_active(game))
+            controls = game->cast == LAND_CAST_CHUMRUNNER ?
+                       "Z BUTT  X AIM  R LOAD  ESC MENU" :
+                       (game->cast == LAND_CAST_LEGEND ?
+                        "Z BUTT  X AIM  ESC MENU" :
+                        "WASD  Z SWING  ESC MENU");
     }
-    text_at(canvas, view, 204.0f, 9.0f, controls, COLOR_MUTED);
+    {
+        float width = 9.0f + 8.0f * (float)strlen(controls) + 6.0f;
+        ki_td_soft_fill_rect(renderer, view, 472.0f - width, 7.0f, width,
+                             21.0f, UINT32_C(0x070b14), 0.78f);
+        text_at(canvas, view, 472.0f - width + 7.0f, 9.0f, controls,
+                COLOR_MUTED);
+    }
 }
 
 static const char *ready_attack_name(const land_state *game)
@@ -1160,9 +1181,9 @@ static void draw_training_hud(ki_td_soft_renderer *renderer,
         (game->pip_timing_grade == 1 ? "GOOD" : "NORMAL");
     if (game->location != LAND_LOCATION_TRAINING) return;
 
-    ki_td_soft_fill_rect(renderer, view, 8.0f, 38.0f, 202.0f, 43.0f,
+    ki_td_soft_fill_rect(renderer, view, 8.0f, 38.0f, 202.0f, 45.0f,
                          UINT32_C(0x070b14), 0.88f);
-    ki_td_soft_fill_rect(renderer, view, 8.0f, 38.0f, 3.0f, 43.0f,
+    ki_td_soft_fill_rect(renderer, view, 8.0f, 38.0f, 3.0f, 45.0f,
                          land_actor_color(game, LAND_ACTOR_HERO), 1.0f);
     text_at(canvas, view, 17.0f, 42.0f, ready_attack_name(game), COLOR_INK);
     if (game->cast == LAND_CAST_LEGEND) {
@@ -1182,26 +1203,31 @@ static void draw_training_hud(ki_td_soft_renderer *renderer,
                        game->player_hp, game->player_max_hp,
                        game->player_defense);
     }
-    text_at(canvas, view, 17.0f, 57.0f, line, COLOR_MUTED);
-    ki_td_soft_fill_rect(renderer, view, 17.0f, 71.0f, 184.0f, 5.0f,
+    text_at(canvas, view, 17.0f, 56.0f, line, COLOR_MUTED);
+    ki_td_soft_fill_rect(renderer, view, 17.0f, 74.0f, 184.0f, 5.0f,
                          UINT32_C(0x20283a), 1.0f);
     if (player_health_fraction > 0.0f)
         ki_td_soft_fill_rect(
-            renderer, view, 17.0f, 71.0f,
+            renderer, view, 17.0f, 74.0f,
             184.0f * player_health_fraction, 5.0f,
             game->player_hp * 3 < game->player_max_hp ?
             UINT32_C(0xff786b) :
             land_actor_color(game, LAND_ACTOR_HERO), 1.0f);
 
-    ki_td_soft_fill_rect(renderer, view, 218.0f, 38.0f, 254.0f, 43.0f,
+    ki_td_soft_fill_rect(renderer, view, 218.0f, 38.0f, 254.0f, 45.0f,
                          UINT32_C(0x070b14), 0.88f);
-    ki_td_soft_fill_rect(renderer, view, 469.0f, 38.0f, 3.0f, 43.0f,
-                         COLOR_GOLD, 1.0f);
-    text_at(canvas, view, 227.0f, 42.0f, land_enemy_name(game), COLOR_INK);
-    ki_td_soft_fill_rect(renderer, view, 227.0f, 62.0f, 150.0f, 8.0f,
+    ki_td_soft_fill_rect(renderer, view, 469.0f, 38.0f, 3.0f, 45.0f,
+                         game->champion ? UINT32_C(0xffd75e) : COLOR_GOLD,
+                         1.0f);
+    text_at(canvas, view, 227.0f, 42.0f,
+            game->enemy_hp <= 0 && game->enemy_respawn_ticks == 0 &&
+            game->trial_phase == LAND_TRIAL_CLEARED ? "RANGE CLEAR" :
+            land_enemy_name(game),
+            game->champion ? UINT32_C(0xffd75e) : COLOR_INK);
+    ki_td_soft_fill_rect(renderer, view, 227.0f, 65.0f, 150.0f, 8.0f,
                          UINT32_C(0x20283a), 1.0f);
     if (health_fraction > 0.0f)
-        ki_td_soft_fill_rect(renderer, view, 227.0f, 62.0f,
+        ki_td_soft_fill_rect(renderer, view, 227.0f, 65.0f,
                              150.0f * health_fraction, 8.0f,
                              game->enemy_hp * 3 < game->enemy_max_hp ?
                              UINT32_C(0xff786b) :
@@ -1216,7 +1242,7 @@ static void draw_training_hud(ki_td_soft_renderer *renderer,
                        game->enemy_defense);
     /* Right-aligned against the edge bar, so a longer reading grows into
      * the space the meter leaves rather than past the panel. */
-    text_at(canvas, view, 466.0f - 8.0f * (float)strlen(line), 59.0f, line,
+    text_at(canvas, view, 466.0f - 8.0f * (float)strlen(line), 61.0f, line,
             COLOR_MUTED);
 
     if (game->enemy_action != LAND_ENEMY_ACTION_IDLE) {
@@ -1244,22 +1270,22 @@ static void draw_training_hud(ki_td_soft_renderer *renderer,
         float x = 30.0f;
         float width = 142.0f;
         float marker = x + width * pip_timing_marker(game);
-        ki_td_soft_fill_rect(renderer, view, 20.0f, 88.0f, 163.0f, 25.0f,
+        ki_td_soft_fill_rect(renderer, view, 20.0f, 88.0f, 163.0f, 32.0f,
                              UINT32_C(0x070b14), 0.78f);
-        ki_td_soft_fill_rect(renderer, view, x, 99.0f, width, 6.0f,
+        ki_td_soft_fill_rect(renderer, view, x, 108.0f, width, 6.0f,
                              UINT32_C(0x26324a), 1.0f);
         if (land_pip_timing_pattern(game) == 2) {
-            ki_td_soft_fill_rect(renderer, view, x + 36.0f, 99.0f,
+            ki_td_soft_fill_rect(renderer, view, x + 36.0f, 108.0f,
                                  12.0f, 6.0f, COLOR_GOLD, 1.0f);
-            ki_td_soft_fill_rect(renderer, view, x + 108.0f, 99.0f,
+            ki_td_soft_fill_rect(renderer, view, x + 108.0f, 108.0f,
                                  12.0f, 6.0f, COLOR_GOLD, 1.0f);
         } else {
-            ki_td_soft_fill_rect(renderer, view, x + 64.0f, 99.0f,
+            ki_td_soft_fill_rect(renderer, view, x + 64.0f, 108.0f,
                                  14.0f, 6.0f, COLOR_GOLD, 1.0f);
         }
-        ki_td_soft_line(renderer, view, marker, 95.0f, marker, 109.0f,
+        ki_td_soft_line(renderer, view, marker, 104.0f, marker, 118.0f,
                         2.0f, COLOR_INK, 1.0f);
-        text_at(canvas, view, 29.0f, 86.0f, "TIMING", COLOR_MUTED);
+        text_at(canvas, view, 29.0f, 88.0f, "TIMING", COLOR_MUTED);
     } else if (game->cast == LAND_CAST_CHUMRUNNER &&
                game->enemy_hp > 0) {
         (void)snprintf(line, sizeof line, "RANGE %d/%d  HIT %d%%",
@@ -1604,7 +1630,7 @@ static void draw_cast_select(ki_td_soft_renderer *renderer,
             land_actor_name(game, LAND_ACTOR_HERO),
             land_actor_color(game, LAND_ACTOR_HERO));
 
-    (void)snprintf(crew, sizeof crew, "CREW // %s  /  %s  /  %s",
+    (void)snprintf(crew, sizeof crew, "CREW  %s / %s / %s",
                    land_actor_name(game, LAND_ACTOR_ALLY_1),
                    land_actor_name(game, LAND_ACTOR_ALLY_2),
                    land_actor_name(game, LAND_ACTOR_ALLY_3));
@@ -1612,8 +1638,22 @@ static void draw_cast_select(ki_td_soft_renderer *renderer,
     text_at(canvas, view, 41.0f, 215.0f,
             game->cast_confirmed ?
             "UP/DOWN SELECT   ENTER SWITCH   ESC BACK" :
-            "UP/DOWN SELECT   ENTER START   ESC LEAVE",
+            "UP/DOWN SELECT   ENTER START   ESC BACK",
             COLOR_MUTED);
+    if (scene_options && scene_options->show_medals) {
+        int row;
+        for (row = 0; row < LAND_CAST_COUNT; ++row) {
+            ki_td_rgba8 medal;
+            land_medal earned = scene_options->cast_medals[row];
+            if (earned < LAND_MEDAL_BRONZE || earned > LAND_MEDAL_PLATINUM ||
+                !land_graphics_cell(graphics, LAND_GRAPHIC_MEDALS,
+                                    (int)earned, 0, &medal))
+                continue;
+            ki_td_soft_rgba_resized(renderer, view, 279.0f,
+                                    86.0f + 22.0f * (float)row, &medal,
+                                    18, 18, 1.0f);
+        }
+    }
 }
 
 static bool fit_view(ki_td_soft_renderer *renderer, ki_td_view *view)
@@ -1693,27 +1733,82 @@ bool land_render_conservatory_chrome(ki_td_soft_renderer *renderer,
     return true;
 }
 
-bool land_render(ki_td_soft_renderer *renderer, const land_state *game,
-                 const land_graphics *graphics)
+bool land_render_view(ki_td_soft_renderer *renderer, ki_td_view *view)
 {
+    return renderer && view && fit_view(renderer, view);
+}
+
+void land_render_actor(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                       const land_state *game, const land_graphics *graphics,
+                       int actor)
+{
+    if (!renderer || !view || !game || !graphics ||
+        actor < LAND_ACTOR_HERO || actor >= LAND_ACTOR_COUNT)
+        return;
+    draw_actor(renderer, view, game, graphics, actor);
+}
+
+void land_render_text(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                      float x, float y, const char *text, uint32_t color,
+                      int size)
+{
+    if (!renderer || !view || !text) return;
+    if (size < 1) size = 1;
+    sr_text_shadow(ki_td_soft_canvas(renderer),
+                   (float)ki_td_screen_x(view, x),
+                   (float)ki_td_screen_y(view, y), text, color, 1.0f,
+                   text_scale(view) * size);
+}
+
+int land_render_text_width(const ki_td_view *view, const char *text,
+                           int size)
+{
+    int scale;
+    if (!view || !text || view->scale <= 0.0f) return 0;
+    if (size < 1) size = 1;
+    scale = text_scale(view) * size;
+    return (int)((float)sr_text_width(text, scale) / view->scale + 0.5f);
+}
+
+bool land_render_scene(ki_td_soft_renderer *renderer, const land_state *game,
+                       const land_graphics *graphics,
+                       const land_scene_options *options)
+{
+    static const land_scene_options defaults;
     ki_td_view view;
+    ki_td_view world_view;
     sr_canvas *canvas;
     if (!renderer || !game || !graphics || !fit_view(renderer, &view))
         return false;
+    if (!options) options = &defaults;
+    scene_options = options;
+    world_view = view;
+    world_view.origin_x += (int)(options->shake_x * view.scale);
+    world_view.origin_y += (int)(options->shake_y * view.scale);
 
     ki_td_soft_clear(renderer, UINT32_C(0x05070d));
-    draw_room(renderer, &view, game, graphics);
-    draw_actors(renderer, &view, game, graphics);
+    draw_room(renderer, &world_view, game, graphics);
+    draw_actors(renderer, &world_view, game, graphics);
     canvas = ki_td_soft_canvas(renderer);
-    draw_name_tags(renderer, &view, canvas, game);
-    draw_header(renderer, &view, canvas, game);
-    draw_training_hud(renderer, &view, canvas, game);
-    draw_exit_prompt(renderer, &view, canvas, game);
-    draw_talk_prompt(renderer, &view, canvas, game);
-    draw_toast(renderer, &view, canvas, game);
+    if (!options->hide_chrome) {
+        draw_name_tags(renderer, &world_view, canvas, game);
+        draw_header(renderer, &view, canvas, game);
+        draw_training_hud(renderer, &view, canvas, game);
+        draw_exit_prompt(renderer, &view, canvas, game);
+        draw_talk_prompt(renderer, &view, canvas, game);
+        draw_toast(renderer, &view, canvas, game);
+    }
     if (game->mode == LAND_MODE_DIALOGUE)
         draw_dialogue(renderer, &view, canvas, game, graphics);
-    else if (game->mode == LAND_MODE_CAST_SELECT)
+    else if (game->mode == LAND_MODE_CAST_SELECT && !options->hide_chrome)
         draw_cast_select(renderer, &view, canvas, game, graphics);
-    return ki_td_soft_pack_rgba(renderer) != NULL;
+    scene_options = NULL;
+    return true;
+}
+
+bool land_render(ki_td_soft_renderer *renderer, const land_state *game,
+                 const land_graphics *graphics)
+{
+    return land_render_scene(renderer, game, graphics, NULL) &&
+           ki_td_soft_pack_rgba(renderer) != NULL;
 }

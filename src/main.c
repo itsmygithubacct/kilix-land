@@ -1,5 +1,7 @@
 #include "kilix_land.h"
 #include "conservatory.h"
+#include "tests.h"
+#include "app.h"
 
 #include "pg_save.h"
 
@@ -10,18 +12,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-
-typedef struct land_input {
-    int move_x;
-    int move_y;
-    int menu_delta;
-    bool interact_pressed;
-    bool attack_pressed;
-    bool aim_pressed;
-    bool reload_pressed;
-    bool cancel_pressed;
-    bool cast_pressed;
-} land_input;
 
 static kittyts_session terminal_session;
 static uint32_t last_movement_key;
@@ -74,19 +64,30 @@ static void apply_movement_key(land_input *input, uint32_t key)
     else if (key == KITTYKB_KEY_RIGHT) input->move_x = 1;
 }
 
+/* Where the pointer was last seen, in logical pixels. */
+typedef struct pointer_memory {
+    bool valid;
+    float x;
+    float y;
+} pointer_memory;
+
 /*
  * Inside the conservatory the plant owns every key but quit and Escape:
  * letters are its verbs, not WASD, and nothing walks. Escape is reported as
  * cancel so the loop can decide whether it leaves or closes a plant panel.
+ * Everywhere else keys, the mouse and gamepads all become one land_input.
  */
 static bool poll_input(land_input *input, bool *quit_requested,
-                       land_conservatory *conservatory)
+                       land_conservatory *conservatory,
+                       const ki_td_view *view, pointer_memory *pointer,
+                       kittyin_gamepads *gamepads, land_pad *pad)
 {
     static const uint32_t directions[] = {
         KITTYKB_KEY_UP, KITTYKB_KEY_DOWN,
         KITTYKB_KEY_LEFT, KITTYKB_KEY_RIGHT
     };
-    kittykb_event event;
+    kittyin_event event;
+    kittyin_gamepad_event pad_event;
     size_t index;
 
     if (!input || !quit_requested) {
@@ -94,55 +95,71 @@ static bool poll_input(land_input *input, bool *quit_requested,
         return false;
     }
     (void)memset(input, 0, sizeof *input);
+    input->pointer_valid = pointer->valid;
+    input->pointer_x = pointer->x;
+    input->pointer_y = pointer->y;
     if (kittyts_read_input(&terminal_session) < 0 && errno != EAGAIN &&
         errno != EWOULDBLOCK && errno != EINTR)
         return false;
 
-    while (kittyts_next_key_event(&terminal_session, &event)) {
-        uint32_t movement_key;
-        if (conservatory) {
-            if (event.action == KITTYKB_ACTION_PRESS &&
-                ((event_letter(&event, 'c') &&
-                  (event.modifiers & KITTYKB_MOD_CTRL) != 0u) ||
-                 event_letter(&event, 'q')))
-                *quit_requested = true;
-            else if (event.action == KITTYKB_ACTION_PRESS &&
-                     event.key == KITTYKB_KEY_ESCAPE)
-                input->cancel_pressed = true;
-            else
-                land_conservatory_key(conservatory, &event);
+    while (kittyts_next_event(&terminal_session, &event)) {
+        if (event.kind == KITTYIN_EVENT_MOUSE) {
+            if (!conservatory)
+                (void)land_input_mouse(input, &event.data.mouse, view,
+                                       kittyts_origin_x(&terminal_session),
+                                       kittyts_origin_y(&terminal_session));
             continue;
         }
-        movement_key = normalize_movement_key(event.key);
-        if (movement_key != KITTYKB_KEY_NONE &&
-            event.action != KITTYKB_ACTION_RELEASE)
-            last_movement_key = movement_key;
-        if (event.action != KITTYKB_ACTION_PRESS) continue;
-        if (movement_key == KITTYKB_KEY_UP ||
-            movement_key == KITTYKB_KEY_LEFT)
-            input->menu_delta = -1;
-        else if (movement_key == KITTYKB_KEY_DOWN ||
-                 movement_key == KITTYKB_KEY_RIGHT)
-            input->menu_delta = 1;
-        if ((event_letter(&event, 'c') &&
-             (event.modifiers & KITTYKB_MOD_CTRL) != 0u) ||
-            event_letter(&event, 'q')) {
-            *quit_requested = true;
-        } else if (event_letter(&event, 'c')) {
-            input->cast_pressed = true;
-        } else if (event_letter(&event, 'z')) {
-            input->attack_pressed = true;
-        } else if (event_letter(&event, 'x')) {
-            input->aim_pressed = true;
-        } else if (event_letter(&event, 'r')) {
-            input->reload_pressed = true;
-        } else if (event.key == KITTYKB_KEY_ESCAPE) {
-            input->cancel_pressed = true;
-        } else if (event.key == KITTYKB_KEY_ENTER ||
-                   kittykb_event_matches_key(&event, (uint32_t)' ')) {
-            input->interact_pressed = true;
+        if (event.kind != KITTYIN_EVENT_KEY) continue;
+        if (conservatory) {
+            const kittykb_event *key = &event.data.key;
+            if (key->action == KITTYKB_ACTION_PRESS &&
+                ((event_letter(key, 'c') &&
+                  (key->modifiers & KITTYKB_MOD_CTRL) != 0u) ||
+                 event_letter(key, 'q')))
+                *quit_requested = true;
+            else if (key->action == KITTYKB_ACTION_PRESS &&
+                     key->key == KITTYKB_KEY_ESCAPE)
+                input->cancel_pressed = true;
+            else
+                land_conservatory_key(conservatory, key);
+            continue;
+        }
+        {
+            uint32_t movement_key = normalize_movement_key(event.data.key.key);
+            if (movement_key != KITTYKB_KEY_NONE &&
+                event.data.key.action != KITTYKB_ACTION_RELEASE)
+                last_movement_key = movement_key;
+        }
+        if (land_input_key(input, &event.data.key)) *quit_requested = true;
+    }
+    if (input->pointer_valid) {
+        pointer->valid = true;
+        pointer->x = input->pointer_x;
+        pointer->y = input->pointer_y;
+    }
+
+    if (gamepads) {
+        kittyin_gamepads_poll(gamepads,
+                              kilix_game_monotonic_ns() / INT64_C(1000000));
+        while (kittyin_gamepads_next(gamepads, &pad_event)) {
+            if (conservatory) {
+                /* The plant is keyboard-first; B still walks out. */
+                if (pad_event.kind == KITTYIN_GAMEPAD_BUTTON &&
+                    pad_event.control == 1u && pad_event.value != 0 &&
+                    !pad_event.initial)
+                    input->cancel_pressed = true;
+                if (pad_event.kind != KITTYIN_GAMEPAD_BUTTON) {
+                    land_input ignored;
+                    (void)memset(&ignored, 0, sizeof ignored);
+                    land_pad_event(pad, &pad_event, &ignored);
+                }
+                continue;
+            }
+            land_pad_event(pad, &pad_event, input);
         }
     }
+
     if (conservatory) {
         last_movement_key = KITTYKB_KEY_NONE;
         return true;
@@ -163,92 +180,10 @@ static bool poll_input(land_input *input, bool *quit_requested,
     return true;
 }
 
-static void merge_pending_input(land_input *pending,
-                                const land_input *current)
-{
-    pending->move_x = current->move_x;
-    pending->move_y = current->move_y;
-    if (current->menu_delta != 0)
-        pending->menu_delta = current->menu_delta;
-    pending->interact_pressed = pending->interact_pressed ||
-                                current->interact_pressed;
-    pending->attack_pressed = pending->attack_pressed ||
-                              current->attack_pressed;
-    pending->aim_pressed = pending->aim_pressed ||
-                           current->aim_pressed;
-    pending->reload_pressed = pending->reload_pressed ||
-                              current->reload_pressed;
-    pending->cancel_pressed = pending->cancel_pressed ||
-                              current->cancel_pressed;
-    pending->cast_pressed = pending->cast_pressed ||
-                            current->cast_pressed;
-}
-
-static void consume_edge_input(land_input *input)
-{
-    input->menu_delta = 0;
-    input->interact_pressed = false;
-    input->attack_pressed = false;
-    input->aim_pressed = false;
-    input->reload_pressed = false;
-    input->cancel_pressed = false;
-    input->cast_pressed = false;
-}
-
 static const char *asset_root(void)
 {
     const char *override = getenv("KILIX_LAND_ASSETS");
     return override && override[0] != '\0' ? override : ".";
-}
-
-static bool ranged_attack(land_attack attack)
-{
-    return attack == LAND_ATTACK_KILIX_LASER ||
-           attack == LAND_ATTACK_ROOK_PREDATOR;
-}
-
-static void play_attack_start(land_audio *audio,
-                              const land_state *game)
-{
-    if (!audio || !game || game->attack == LAND_ATTACK_NONE) return;
-    land_audio_play(
-        audio, game->cast,
-        ranged_attack(game->attack) ?
-        LAND_AUDIO_RANGED_ATTACK : LAND_AUDIO_MELEE_ATTACK);
-}
-
-static void play_state_audio(land_audio *audio,
-                             const land_state *before,
-                             const land_state *after)
-{
-    if (!audio || !before || !after) return;
-    if (before->location == LAND_LOCATION_SOCIAL &&
-        after->location == LAND_LOCATION_TRAINING)
-        land_audio_play(
-            audio, after->cast, LAND_AUDIO_BATTLE_START);
-    if (!before->attack_landed && after->attack_landed) {
-        if (after->enemy_hp < before->enemy_hp) {
-            land_audio_play(
-                audio, after->cast,
-                ranged_attack(after->attack) ?
-                LAND_AUDIO_RANGED_HIT : LAND_AUDIO_MELEE_HIT);
-            if (before->enemy_hp > 0 && after->enemy_hp == 0)
-                land_audio_play(
-                    audio, after->cast, LAND_AUDIO_ENEMY_DEFEAT);
-        } else {
-            land_audio_play(audio, after->cast, LAND_AUDIO_MISS);
-        }
-    }
-    if (before->enemy_attack_ticks <= 0 &&
-        after->enemy_attack_ticks > 0)
-        land_audio_play(
-            audio, after->cast, LAND_AUDIO_ENEMY_ATTACK);
-    if (after->player_hp < before->player_hp) {
-        land_audio_play(
-            audio, after->cast,
-            after->player_hp == 0 ?
-            LAND_AUDIO_PLAYER_DEFEAT : LAND_AUDIO_PLAYER_HURT);
-    }
 }
 
 static int audio_test(void)
@@ -264,10 +199,22 @@ static int audio_test(void)
                       plant, LAND_AUDIO_PLANT_CUE_COUNT);
         return EXIT_FAILURE;
     }
-    (void)printf(
-        "PASS native-audio casts=%d source-cues=%zu plant-cues=%zu "
-        "mixer=offline\n",
-        LAND_CAST_COUNT, loaded, plant);
+    {
+        size_t land = 0u;
+        size_t music = 0u;
+        if (!land_audio_land_selftest(asset_root(), &land, &music) ||
+            land != LAND_AUDIO_LAND_CUE_COUNT ||
+            music != LAND_AUDIO_MUSIC_COUNT) {
+            (void)fprintf(stderr, "FAIL land audio cues=%zu/%d music=%zu/%d\n",
+                          land, LAND_AUDIO_LAND_CUE_COUNT, music,
+                          LAND_AUDIO_MUSIC_COUNT);
+            return EXIT_FAILURE;
+        }
+        (void)printf(
+            "PASS native-audio casts=%d source-cues=%zu plant-cues=%zu "
+            "land-cues=%zu music-loops=%zu mixer=offline\n",
+            LAND_CAST_COUNT, loaded, plant, land, music);
+    }
     return EXIT_SUCCESS;
 }
 
@@ -1025,10 +972,22 @@ static int graphics_test(void)
             return EXIT_FAILURE;
         }
     }
+    if (!land_graphics_image(&graphics, LAND_GRAPHIC_TITLE, &image) ||
+        image.width != 960 || image.height != 540 ||
+        !land_graphics_image(&graphics, LAND_GRAPHIC_EMBLEM, &image) ||
+        image.width != 192 ||
+        !land_graphics_cell(&graphics, LAND_GRAPHIC_MEDALS, 3, 0, &image) ||
+        image.width != 64 || image.height != 64 ||
+        !land_graphics_cell(&graphics, LAND_GRAPHIC_STAMPS, 11, 0, &image) ||
+        image.width != 64 || image.height != 64) {
+        (void)fprintf(stderr, "FAIL land art: title, emblem, medals, stamps\n");
+        land_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
     land_graphics_shutdown(&graphics);
     (void)printf(
         "PASS graphics resources=%zu backgrounds=8 cast-atlases=13 "
-        "runtime-motion=validated\n", loaded);
+        "land-art=4 runtime-motion=validated\n", loaded);
     return EXIT_SUCCESS;
 }
 
@@ -1680,6 +1639,34 @@ static int conservatory_render_test(const char *directory)
     return EXIT_SUCCESS;
 }
 
+static void play_app_sounds(land_audio *audio, land_app *app)
+{
+    land_sound sounds[LAND_SOUND_QUEUE];
+    size_t count = land_app_take_sounds(app, sounds, LAND_SOUND_QUEUE);
+    size_t index;
+    for (index = 0u; index < count; ++index) {
+        if (sounds[index].cast_cue)
+            land_audio_play(audio, sounds[index].cast, sounds[index].event);
+        else
+            land_audio_play_land(audio, (int)sounds[index].cue,
+                                 sounds[index].gain, sounds[index].pitch);
+    }
+}
+
+static void apply_volumes(land_audio *audio, const land_settings *settings,
+                          land_settings *applied)
+{
+    if (applied->master_volume == settings->master_volume &&
+        applied->music_volume == settings->music_volume &&
+        applied->effects_volume == settings->effects_volume)
+        return;
+    land_audio_set_volumes(
+        audio, (float)settings->master_volume / LAND_VOLUME_MAX,
+        (float)settings->music_volume / LAND_VOLUME_MAX,
+        (float)settings->effects_volume / LAND_VOLUME_MAX);
+    *applied = *settings;
+}
+
 static int run_interactive(void)
 {
     kittyts_options terminal_options;
@@ -1689,16 +1676,20 @@ static int run_interactive(void)
     ki_td_soft_renderer renderer = {0};
     land_graphics graphics;
     land_audio audio = {0};
-    land_state game;
-    land_input current_input;
-    land_input pending_input = {0};
+    static land_app app;
     static land_conservatory conservatory;
+    static kittyin_gamepads gamepads;
+    land_pad pad;
+    land_input current_input;
+    land_input pending_input;
+    land_settings applied_volumes;
+    pointer_memory pointer = {false, 0.0f, 0.0f};
     char data_root[1024];
     bool have_data_root;
     bool quit_requested = false;
     bool failed = false;
     bool first_frame = true;
-    uint64_t last_presented_step = UINT64_MAX;
+    uint64_t last_presented_tick = UINT64_MAX;
     int width;
     int height;
 
@@ -1710,7 +1701,10 @@ static int run_interactive(void)
     }
     land_conservatory_init(&conservatory);
     have_data_root = land_conservatory_data_root(data_root, sizeof data_root);
-    land_game_init(&game);
+    land_app_init(&app, have_data_root ? data_root : NULL);
+    (void)memset(&pad, 0, sizeof pad);
+    (void)memset(&pending_input, 0, sizeof pending_input);
+    (void)memset(&applied_volumes, 0xff, sizeof applied_volumes);
     if (!land_graphics_init(&graphics, asset_root())) {
         (void)fprintf(stderr,
             "kilix-land: could not load graphics under %s "
@@ -1722,22 +1716,27 @@ static int run_interactive(void)
             stderr,
             "kilix-land: native sound assets could not be loaded; "
             "continuing silently\n");
+    kittyin_gamepads_init(&gamepads);
     kittyts_session_init(&terminal_session);
     kittyts_options_init(&terminal_options);
     terminal_options.framebuffer.min_width = 800;
     terminal_options.framebuffer.min_height = 450;
     terminal_options.framebuffer.max_width = 1280;
     terminal_options.framebuffer.max_height = 720;
+    terminal_options.mouse_tracking = KITTYIN_MOUSE_TRACKING_MOTION;
+    terminal_options.pixel_mouse = true;
     if (kittyts_start(&terminal_session, STDIN_FILENO, STDOUT_FILENO,
                       &terminal_options) != 0) {
         (void)fprintf(stderr, "kilix-land: terminal start failed: %s\n",
                       strerror(errno));
+        kittyin_gamepads_close(&gamepads);
         land_audio_shutdown(&audio);
         land_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
     }
     if (!kilix_game_signals_install(&signals)) {
         kittyts_stop(&terminal_session);
+        kittyin_gamepads_close(&gamepads);
         land_audio_shutdown(&audio);
         land_graphics_shutdown(&graphics);
         (void)fprintf(stderr, "kilix-land: signal scope failed\n");
@@ -1758,95 +1757,50 @@ static int run_interactive(void)
         goto done;
     }
 
-    while (!quit_requested && !kilix_game_signals_requested(&signals)) {
+    while (!quit_requested && !app.quit_requested &&
+           !kilix_game_signals_requested(&signals)) {
         kilix_game_frame frame;
         uint32_t step;
         int resized_width;
         int resized_height;
         int64_t now;
+        ki_td_view view;
+        bool in_conservatory = land_app_in_conservatory(&app);
+        uint64_t cadence;
 
+        if (!land_render_view(&renderer, &view)) {
+            failed = true;
+            break;
+        }
         if (!poll_input(&current_input, &quit_requested,
-                        game.location == LAND_LOCATION_CONSERVATORY ?
-                        &conservatory : NULL)) {
+                        in_conservatory ? &conservatory : NULL, &view,
+                        &pointer, &gamepads, &pad)) {
             failed = true;
             break;
         }
         if (quit_requested) break;
-        if (current_input.cancel_pressed &&
-            game.location == LAND_LOCATION_CONSERVATORY &&
+        /* Escape closes a plant panel first; only an idle plant walks
+         * Land back out. */
+        if (current_input.cancel_pressed && in_conservatory &&
             !land_conservatory_escape(&conservatory))
             current_input.cancel_pressed = false;
-        if (current_input.cancel_pressed &&
-            ((game.mode == LAND_MODE_ROOM &&
-              game.location == LAND_LOCATION_SOCIAL) ||
-             (game.mode == LAND_MODE_CAST_SELECT &&
-              !game.cast_confirmed))) {
-            quit_requested = true;
-            break;
-        }
-        merge_pending_input(&pending_input, &current_input);
+        land_input_merge(&pending_input, &current_input);
 
         now = kilix_game_monotonic_ns();
         frame = kilix_game_clock_advance(&clock, now);
         for (step = 0u; step < frame.steps; ++step) {
-            land_location location_before = game.location;
-            if (pending_input.cast_pressed) {
-                land_mode previous_mode = game.mode;
-                land_game_open_cast_select(&game);
-                if (game.mode != previous_mode)
-                    land_audio_play(
-                        &audio, land_visible_cast(&game),
-                        LAND_AUDIO_UI_CONFIRM);
-            }
-            if (pending_input.menu_delta != 0) {
-                land_cast previous_cursor = game.cast_cursor;
-                land_game_move_cast_cursor(&game,
-                                           pending_input.menu_delta);
-                if (game.cast_cursor != previous_cursor)
-                    land_audio_play(
-                        &audio, land_visible_cast(&game),
-                        LAND_AUDIO_UI_MOVE);
-            }
-            if (pending_input.cancel_pressed)
-                land_game_cancel(&game);
-            else if (pending_input.interact_pressed) {
-                land_mode previous_mode = game.mode;
-                land_cast sound_cast = land_visible_cast(&game);
-                if (land_game_interact(&game))
-                    land_audio_play(
-                        &audio, sound_cast,
-                        previous_mode == LAND_MODE_CAST_SELECT ?
-                        LAND_AUDIO_UI_CONFIRM : LAND_AUDIO_DIALOGUE);
-            }
-            if (pending_input.aim_pressed) {
-                bool previous_aiming = game.aiming;
-                land_game_set_aiming(&game, !game.aiming);
-                if (game.aiming != previous_aiming)
-                    land_audio_play(
-                        &audio, game.cast, LAND_AUDIO_UI_CONFIRM);
-            }
-            if (pending_input.reload_pressed &&
-                land_game_reload(&game))
-                land_audio_play(
-                    &audio, game.cast, LAND_AUDIO_RELOAD);
-            if (pending_input.attack_pressed &&
-                land_game_attack(&game))
-                play_attack_start(&audio, &game);
-            {
-                land_state before_update = game;
-                land_game_update(&game, pending_input.move_x,
-                             pending_input.move_y, LAND_TICK_SECONDS);
-                play_state_audio(&audio, &before_update, &game);
-            }
+            land_location location_before = app.world.location;
+            land_pad_tick(&pad, &pending_input);
+            land_app_step(&app, &pending_input);
             if (location_before != LAND_LOCATION_CONSERVATORY &&
-                game.location == LAND_LOCATION_CONSERVATORY)
+                app.world.location == LAND_LOCATION_CONSERVATORY)
                 land_conservatory_enter(&conservatory, asset_root(),
                                         have_data_root ? data_root : NULL,
                                         land_conservatory_now());
             else if (location_before == LAND_LOCATION_CONSERVATORY &&
-                     game.location != LAND_LOCATION_CONSERVATORY)
+                     app.world.location != LAND_LOCATION_CONSERVATORY)
                 land_conservatory_leave(&conservatory);
-            if (game.location == LAND_LOCATION_CONSERVATORY) {
+            if (land_app_in_conservatory(&app)) {
                 pg_audio_event events[PG_AUDIO_QUEUE_MAX];
                 size_t count;
                 size_t index;
@@ -1860,8 +1814,12 @@ static int run_interactive(void)
                                           events[index].gain,
                                           events[index].pitch);
             }
+            apply_volumes(&audio, &app.progress.settings, &applied_volumes);
+            play_app_sounds(&audio, &app);
+            land_audio_set_music(&audio, (int)app.music);
             land_audio_update(&audio, LAND_TICK_SECONDS);
-            consume_edge_input(&pending_input);
+            land_input_clear_edges(&pending_input);
+            if (app.quit_requested) break;
         }
 
         if (kittyts_check_resize(&terminal_session, &resized_width,
@@ -1875,12 +1833,13 @@ static int run_interactive(void)
             height = resized_height;
             first_frame = true;
         }
-        if (first_frame ||
-            game.simulation_tick / 2u != last_presented_step / 2u) {
+        /* 60 FPS sends every tick; 30 FPS every other one. */
+        cadence = app.progress.settings.smooth_motion ? 1u : 2u;
+        if (first_frame || app.ticks / cadence != last_presented_tick / cadence) {
             bool rendered =
-                game.location == LAND_LOCATION_CONSERVATORY ?
+                land_app_in_conservatory(&app) ?
                 land_conservatory_render(&renderer, &conservatory) :
-                land_render(&renderer, &game, &graphics);
+                land_app_render(&renderer, &app, &graphics);
             if (!rendered ||
                 !kittyts_present(&terminal_session, renderer.rgba,
                                  width, height)) {
@@ -1888,17 +1847,19 @@ static int run_interactive(void)
                 break;
             }
             first_frame = false;
-            last_presented_step = game.simulation_tick;
+            last_presented_tick = app.ticks;
         }
         if (frame.steps == 0u)
             (void)kilix_game_sleep_until_ns(now + INT64_C(1000000));
     }
 
 done:
+    (void)land_app_flush(&app);
     land_conservatory_shutdown(&conservatory);
     ki_td_soft_renderer_destroy(&renderer);
     kittyts_stop(&terminal_session);
     kilix_game_signals_restore(&signals);
+    kittyin_gamepads_close(&gamepads);
     land_audio_shutdown(&audio);
     land_graphics_shutdown(&graphics);
     return failed ? EXIT_FAILURE : EXIT_SUCCESS;
@@ -1911,7 +1872,9 @@ static void usage(const char *program)
         "--room-render-test FILE | --render-test FILE | "
         "--cast-render-test DIR | --training-render-test DIR | "
         "--walk-render-test DIR | --conservatory-test DIR | "
-        "--conservatory-render-test DIR | --audio-test | --version]\n",
+        "--conservatory-render-test DIR | --trial-test | "
+        "--progress-test DIR | --app-test DIR | --app-render-test DIR | "
+        "--audio-test | --version]\n",
         program);
 }
 
@@ -1939,8 +1902,16 @@ int main(int argc, char **argv)
         return conservatory_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--conservatory-render-test") == 0)
         return conservatory_render_test(argv[2]);
+    if (argc == 2 && strcmp(argv[1], "--trial-test") == 0)
+        return land_test_trial();
+    if (argc == 3 && strcmp(argv[1], "--progress-test") == 0)
+        return land_test_progress(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--app-test") == 0)
+        return land_test_app(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--app-render-test") == 0)
+        return land_test_app_render(argv[2], asset_root());
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        (void)printf("kilix-land 0.4.0\n");
+        (void)printf("kilix-land 0.5.0\n");
         return EXIT_SUCCESS;
     }
     usage(argv[0]);

@@ -10,8 +10,15 @@
 #define LAND_AUDIO_CUE(cast, event) \
     ((uint32_t)(cast) * (uint32_t)LAND_AUDIO_EVENT_COUNT + \
      (uint32_t)(event))
-#define LAND_AUDIO_CUE_COUNT \
+#define LAND_AUDIO_CAST_CUE_COUNT \
     ((uint32_t)LAND_CAST_COUNT * (uint32_t)LAND_AUDIO_EVENT_COUNT)
+/* Music loops sit after the casts in the runtime bank, which owns the
+ * crossfading music layer; Land's short cues get a bank of their own, as
+ * the plant's do. */
+#define LAND_MUSIC_CUE(index) (LAND_AUDIO_CAST_CUE_COUNT + (uint32_t)(index))
+#define LAND_AUDIO_CUE_COUNT \
+    (LAND_AUDIO_CAST_CUE_COUNT + (uint32_t)LAND_AUDIO_MUSIC_COUNT)
+#define LAND_LAND_BANK_SEED UINT32_C(0x4c4e4443)
 /* The conservatory plays the plant game's own sounds through Land's mixer.
  * The plant installs nothing on the mixer; it only queues semantic events
  * for the host to drain. */
@@ -121,13 +128,43 @@ static const kilix_game_audio_cue_spec AUDIO_CUES[] = {
     CUE(LAND_CAST_PLEB_BOUND, LAND_AUDIO_ENEMY_DEFEAT,
         "assets/audio/pleb-bound/enemy-defeat.wav"),
     CUE(LAND_CAST_PLEB_BOUND, LAND_AUDIO_PLAYER_DEFEAT,
-        "assets/audio/pleb-bound/player-defeat.wav")
+        "assets/audio/pleb-bound/player-defeat.wav"),
+
+    {LAND_MUSIC_CUE(0), 0u, "assets/audio/land/music-title.wav", 1.0f, 1.0f,
+     false},
+    {LAND_MUSIC_CUE(1), 0u, "assets/audio/land/music-hub.wav", 1.0f, 1.0f,
+     false},
+    {LAND_MUSIC_CUE(2), 0u, "assets/audio/land/music-trial.wav", 1.0f, 1.0f,
+     false}
+};
+
+static const kilix_game_music_scene_spec MUSIC_SCENES[] = {
+    {1u, LAND_MUSIC_CUE(0), 0u, 0.55f, true},
+    {2u, LAND_MUSIC_CUE(1), 0u, 0.45f, true},
+    {3u, LAND_MUSIC_CUE(2), 0u, 0.5f, true}
+};
+
+/* In land_cue order (app.h). */
+static const char *const LAND_CUE_FILES[LAND_AUDIO_LAND_CUE_COUNT] = {
+    "assets/audio/land/menu-move.wav",
+    "assets/audio/land/menu-select.wav",
+    "assets/audio/land/menu-back.wav",
+    "assets/audio/land/stamp.wav",
+    "assets/audio/land/fanfare.wav",
+    "assets/audio/land/countdown.wav",
+    "assets/audio/land/go.wav",
+    "assets/audio/land/combo.wav"
+};
+static const float LAND_CUE_GAIN[LAND_AUDIO_LAND_CUE_COUNT] = {
+    0.35f, 0.5f, 0.45f, 0.8f, 0.8f, 0.7f, 0.8f, 0.6f
 };
 
 _Static_assert(
     sizeof AUDIO_CUES / sizeof AUDIO_CUES[0] ==
-        LAND_AUDIO_SOURCE_CUE_COUNT,
+        LAND_AUDIO_SOURCE_CUE_COUNT + LAND_AUDIO_MUSIC_COUNT,
     "native audio cue table does not match its public contract");
+_Static_assert(LAND_AUDIO_CUE_COUNT <= 64u,
+               "the runtime bank holds at most 64 cues");
 _Static_assert(
     LAND_AUDIO_PLANT_CUE_COUNT == PG_AUDIO_KIND_COUNT,
     "plant cue count does not match pleb-plant-grower's audio kinds");
@@ -165,6 +202,28 @@ static bool load_plant_cues(land_audio *audio,
     return true;
 }
 
+/* Land's own cues are optional at run time: a missing file is silence,
+ * never a failed start. The audio test requires all of them. */
+static void load_land_cues(land_audio *audio,
+                           const kilix_game_data_roots *roots)
+{
+    uint32_t cue;
+    if (!pcmmix_bank_init(&audio->land_bank,
+                          (uint32_t)LAND_AUDIO_LAND_CUE_COUNT,
+                          LAND_LAND_BANK_SEED))
+        return;
+    for (cue = 0u; cue < (uint32_t)LAND_AUDIO_LAND_CUE_COUNT; ++cue) {
+        char path[PATH_MAX];
+        char error[160];
+        if (kilix_game_data_resolve(roots, LAND_CUE_FILES[cue], path,
+                                    sizeof path) &&
+            pcmmix_bank_load_wav(&audio->land_bank, cue, 0u, path,
+                                 LAND_CUE_GAIN[cue], 1.0f, error,
+                                 sizeof error))
+            audio->loaded_land_cues++;
+    }
+}
+
 bool land_audio_init(land_audio *audio, const char *asset_root, bool live)
 {
     kilix_game_audio_options options;
@@ -179,6 +238,8 @@ bool land_audio_init(land_audio *audio, const char *asset_root, bool live)
     options.cues = AUDIO_CUES;
     options.cue_spec_count =
         sizeof AUDIO_CUES / sizeof AUDIO_CUES[0];
+    options.scenes = MUSIC_SCENES;
+    options.scene_count = sizeof MUSIC_SCENES / sizeof MUSIC_SCENES[0];
     options.mixer.offline = !live;
     options.require_mixer = !live;
     if (!kilix_game_audio_init(
@@ -187,6 +248,14 @@ bool land_audio_init(land_audio *audio, const char *asset_root, bool live)
     if (!load_plant_cues(audio, &options.data)) {
         land_audio_shutdown(audio);
         return false;
+    }
+    load_land_cues(audio, &options.data);
+    {
+        size_t index;
+        for (index = 0u; index < (size_t)LAND_AUDIO_MUSIC_COUNT; ++index)
+            if (pcmmix_bank_variant_count(&audio->runtime.bank,
+                                          LAND_MUSIC_CUE(index)) > 0u)
+                audio->loaded_music++;
     }
     return true;
 }
@@ -229,6 +298,59 @@ void land_audio_play_plant(land_audio *audio, uint8_t kind, float gain,
                            gain, pitch);
 }
 
+void land_audio_play_land(land_audio *audio, int cue, float gain,
+                          float pitch)
+{
+    kilix_game_audio_bus bus;
+    if (!audio || cue < 0 || cue >= LAND_AUDIO_LAND_CUE_COUNT ||
+        pcmmix_bank_variant_count(&audio->land_bank, (uint32_t)cue) == 0u ||
+        !kilix_game_audio_is_ready(&audio->runtime) ||
+        !audio->runtime.mixer_started || !(gain > 0.0f))
+        return;
+    bus = cue <= 2 ? KILIX_GAME_AUDIO_BUS_UI : KILIX_GAME_AUDIO_BUS_SFX;
+    if (gain > 2.0f) gain = 2.0f;
+    gain *= kilix_game_audio_bus_gain(&audio->runtime,
+                                      KILIX_GAME_AUDIO_BUS_MASTER) *
+            kilix_game_audio_bus_gain(&audio->runtime, bus);
+    (void)pcmmix_bank_play(&audio->runtime.mixer, &audio->land_bank,
+                           (uint32_t)cue, gain, pitch);
+}
+
+void land_audio_set_music(land_audio *audio, int music)
+{
+    if (!audio || music == audio->music) return;
+    audio->music = music;
+    if (music <= 0 || music > LAND_AUDIO_MUSIC_COUNT ||
+        pcmmix_bank_variant_count(&audio->runtime.bank,
+                                  LAND_MUSIC_CUE(music - 1)) == 0u)
+        kilix_game_audio_stop_music(&audio->runtime, 0.8f);
+    else
+        (void)kilix_game_audio_set_scene(&audio->runtime, (uint32_t)music);
+}
+
+static float unit(float value)
+{
+    return value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
+}
+
+void land_audio_set_volumes(land_audio *audio, float master, float music,
+                            float effects)
+{
+    if (!audio) return;
+    /* Squared, so the low notches are actually quiet. */
+    master = unit(master);
+    music = unit(music);
+    effects = unit(effects);
+    kilix_game_audio_set_bus(&audio->runtime, KILIX_GAME_AUDIO_BUS_MASTER,
+                             master * master);
+    kilix_game_audio_set_bus(&audio->runtime, KILIX_GAME_AUDIO_BUS_MUSIC,
+                             music * music);
+    kilix_game_audio_set_bus(&audio->runtime, KILIX_GAME_AUDIO_BUS_SFX,
+                             effects * effects);
+    kilix_game_audio_set_bus(&audio->runtime, KILIX_GAME_AUDIO_BUS_UI,
+                             effects * effects);
+}
+
 void land_audio_update(land_audio *audio, float seconds)
 {
     if (audio) kilix_game_audio_update(&audio->runtime, seconds);
@@ -241,6 +363,7 @@ void land_audio_shutdown(land_audio *audio)
      * sample when its bank is freed. */
     kilix_game_audio_shutdown(&audio->runtime);
     pcmmix_bank_clear(&audio->plant_bank);
+    pcmmix_bank_clear(&audio->land_bank);
     (void)memset(audio, 0, sizeof *audio);
 }
 
@@ -267,7 +390,8 @@ bool land_audio_assets_selftest(const char *asset_root,
     if (loaded_cues) *loaded_cues = 0u;
     if (loaded_plant_cues) *loaded_plant_cues = 0u;
     if (!land_audio_init(&audio, asset_root, false)) return false;
-    if (audio.runtime.loaded_cues != LAND_AUDIO_SOURCE_CUE_COUNT ||
+    if (audio.runtime.loaded_cues !=
+            LAND_AUDIO_SOURCE_CUE_COUNT + audio.loaded_music ||
         audio.loaded_plant_cues != LAND_AUDIO_PLANT_CUE_COUNT) {
         land_audio_shutdown(&audio);
         return false;
@@ -291,6 +415,29 @@ bool land_audio_assets_selftest(const char *asset_root,
     if (loaded_plant_cues) *loaded_plant_cues = audio.loaded_plant_cues;
     land_audio_shutdown(&audio);
     return cast_audible && plant_audible;
+}
+
+bool land_audio_land_selftest(const char *asset_root, size_t *land_cues,
+                              size_t *music_loops)
+{
+    land_audio audio;
+    bool audible;
+    int cue;
+    if (land_cues) *land_cues = 0u;
+    if (music_loops) *music_loops = 0u;
+    if (!land_audio_init(&audio, asset_root, false)) return false;
+    if (land_cues) *land_cues = audio.loaded_land_cues;
+    if (music_loops) *music_loops = audio.loaded_music;
+    for (cue = 0; cue < LAND_AUDIO_LAND_CUE_COUNT; ++cue)
+        land_audio_play_land(&audio, cue, 1.0f, 1.0f);
+    audible = mixes_audible(&audio);
+    land_audio_shutdown(&audio);
+    /* Music on its own fresh mixer. */
+    if (!land_audio_init(&audio, asset_root, false)) return false;
+    land_audio_set_music(&audio, 3);
+    audible = audible && mixes_audible(&audio);
+    land_audio_shutdown(&audio);
+    return audible;
 }
 
 #undef CUE

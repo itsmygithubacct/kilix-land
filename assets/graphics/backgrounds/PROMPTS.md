@@ -48,7 +48,7 @@ Use case: stylized-concept
 Asset type: full-screen 16:9 game room background for a terminal-native pixel-art conversation scene
 Primary request: Create an original Null Market crew safehouse common room for the Chumrunner cast.
 Input images: Image 1 is a composition and functional-layout reference only: preserve its straight-on wide framing, layered back wall, and broad unobstructed lower floor for four separately rendered sprites. Image 2 is the authoritative research reference for Chumrunner's rain-dark cyberpunk palette, industrial materials, cyan circuitry, amber practical lighting, and dense hand-painted pixel texture; do not reproduce its people or any exact shot.
-Scene/backdrop: a lived-in floodgate-bazaar safehouse inside a converted maintenance room, with riveted dark metal walls, exposed overhead cable bundles, a wide rain-streaked window or sealed industrial door showing a wet neon market beyond, cyan terminal screens with abstract unreadable graphics, gear lockers, a battered planning table pushed fully against the back wall, repair tools, crates, and a compact kettle corner.
+Scene/backdrop: a lived-in floodgate-bazaar safehouse inside a converted maintenance room, with riveted dark metal walls, exposed overhead cable bundles, a wide rain-streaked window or sealed industrial door showing a wet glowing market beyond, cyan terminal screens with abstract unreadable graphics, gear lockers, a battered planning table pushed fully against the back wall, repair tools, crates, and a compact kettle corner.
 Subject: environment only; absolutely no people, animals, robots, drones, portraits, silhouettes, mannequins, or character-shaped decorations.
 Style/medium: polished hand-painted pixel art with crisp readable clusters and dense but controlled cyberpunk detail; match the research image's dark navy, cyan, wet metal, and amber visual language while creating an original room.
 Composition/framing: exact wide 16:9 straight-on game backdrop; furnishings and cables in the upper two thirds and along the sides; broad dry, uncluttered floor across the lower third for one moving hero and three allies; keep the center foreground and three standing lanes clear; avoid a steep top-down camera and large foreground furniture.
@@ -56,7 +56,7 @@ Lighting/mood: rain-night blue through the window, cyan screen glow, small amber
 Color palette: near-black navy, gunmetal, electric cyan, worn teal, restrained amber, tiny red warning accents.
 Materials/textures: riveted steel, rubber cables, rain glass, worn polymer cases, scratched work surfaces, puddle sheen confined to the far threshold.
 Constraints: no text, letters, numbers, logos, readable screens, signage, UI, dialogue boxes, borders, watermark, or baked-in characters; environment only; sprite-readable floor plane; detail must not compete with characters.
-Avoid: photorealism, glossy 3D render, generic spaceship bridge, pristine laboratory, excessive neon, extreme perspective, blurry painterly edges, or copying any reference composition.
+Avoid: photorealism, glossy 3D render, generic spaceship bridge, pristine laboratory, excessive glowing signage, extreme perspective, blurry painterly edges, or copying any reference composition.
 ```
 
 ## Kilix Fantasy — Emberlight

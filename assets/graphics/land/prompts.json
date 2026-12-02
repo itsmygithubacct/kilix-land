@@ -1,0 +1,46 @@
+{
+  "title.png": {
+    "prompt": "Create widescreen 16:9 title-screen environment key art for Kilix Land, a cozy circular floating cobblestone hub plaza at dusk. The two included original room backgrounds are references for the pixel technique, straight-on perspective, lighting and palette only. Depict exactly four separate walk-through archway gates across the back of the plaza. The gates show these unmistakably different views in left-to-right order: (1) amber forge and workshop with glowing copper pipes, (2) teal rainy nighttime alley with reflected light and simple illuminated sign shapes without lettering, (3) green-gold meadow with distant ruined stone arches under a pale sky, (4) sunny suburban maple-lined street with orange autumn leaves. Arrange the gates mostly in the middle third of the frame vertically, and leave the upper center third as calm, dark, low-contrast dusk sky so a title can later be drawn there. Make the lower center third an open, evenly lit cobbled floor for four standing character sprites about 90 pixels tall in the final 960 by 540 composition. Put a small softly lit greenhouse at one side, with lanterns, restrained string lights and a few fireflies near the sides. Suggest the floating island through sheer stone edges, open air and cloud banks at the sides. Environment only. No people, animals or other creatures. Keep every gate visible in the wide crop. Detailed original 16-bit-inspired pixel art. Use deliberate pixel clusters, dark blue-violet shadows and warm painterly amber lamplight. No writing, letters, numerals, runes, interface elements, brands, existing game imagery, or watermark.",
+    "tool": "Built-in image generation (image_gen)",
+    "date": "2026-12-02",
+    "final_size": [
+      960,
+      540
+    ],
+    "mode": "RGB",
+    "post_processing": "Pillow center crop to 16:9 and Lanczos resize to 960 × 540. The two original repository room backgrounds were used as style references."
+  },
+  "emblem.png": {
+    "prompt": "Generate a single centered original pixel-art circular brass crest on a truly transparent square canvas. The ring has exactly four distinct jewel-inlaid quadrants in clockwise order from upper left: amber, teal, leaf green, sunflower yellow. In the open middle sits a small glowing amber lantern with a clear brass outline. Aim for strong overall symmetry, a crisp precisely circular outline and clean deliberate pixels that read well in a 192 by 192 icon. Fill around 92 percent of the width with the crest and leave transparent padding. Avoid cast shadows or glow extending past the crest. Detailed original 16-bit-inspired pixel art. Use deliberate pixel clusters, dark blue-violet shadows and warm painterly amber lamplight. No writing, letters, numerals, runes, interface elements, brands, existing game imagery, or watermark.",
+    "tool": "Built-in image generation (image_gen)",
+    "date": "2026-12-02",
+    "final_size": [
+      192,
+      192
+    ],
+    "mode": "RGBA",
+    "post_processing": "Pillow alpha cleanup below 64/255, crop to visible bounds, proportionally resize with Lanczos, and center in a 192 × 192 transparent canvas with an 8 px margin."
+  },
+  "medals.png": {
+    "prompt": "Generate a transparent pixel art sprite sheet of precisely four separate medals, one horizontal row, with clear transparent gutters. All four have matching size, silhouette and design: a short folded ribbon above a solid round metallic disc with a raised five-point star centered on the disc. In left-to-right order, the materials are warm brown bronze; neutral cool silver; rich yellow gold; pale prismatic crystal platinum with distinct subtle cyan and lavender reflections. Each medal must be isolated on true transparency, upright front view, aligned top and bottom and evenly spaced. Large enough graphic detail to survive cropping and downsampling each medal to a 64 by 64 icon. No captions, frames, pedestal or projected shadows. Detailed original 16-bit-inspired pixel art. Use deliberate pixel clusters, dark blue-violet shadows and warm painterly amber lamplight. No writing, letters, numerals, runes, interface elements, brands, existing game imagery, or watermark.",
+    "tool": "Built-in image generation (image_gen)",
+    "date": "2026-12-02",
+    "final_size": [
+      256,
+      64
+    ],
+    "mode": "RGBA",
+    "post_processing": "Pillow split the four generated medals into individual crops, cleared alpha below 64/255, trimmed to visible bounds, and proportionally resized with Lanczos. Centered each medal in its own 64 × 64 cell with a 4 px minimum margin."
+  },
+  "stamps.png": {
+    "prompt": "Generate a pixel art game asset sheet of exactly twelve individual round passport stamp badges, arranged in a regular grid of FOUR columns and THREE rows, on a truly transparent background. Each badge is a solid colored disc with a clean light rim and a single bold central pictogram, consistent size and spacing with wide transparent gutters. These will be arranged into a one-row strip in postproduction. Use the following exact order, left to right within each row. Top row: single speech bubble, three small simplified figures side by side, four-direction compass rose without labels, energetic pointed starburst. Middle row: five tally strokes (four short vertical strokes crossed by a single diagonal), shield, round medal hanging from a short ribbon, a silhouette of a crown with exactly four upright tips. Bottom row: leaf sprout in a pot, two interlocking flame-shaped chain links, circular crosshair reticle, lightning bolt. Make symbols contrast strongly against their individual colored discs, and use very simple chunky silhouettes readable at 32 pixels. Use amber, teal, green, sunflower, violet and dusk-blue colors across the set. Do not add any extra symbols or effects across badge boundaries. Detailed original 16-bit-inspired pixel art. Use deliberate pixel clusters, dark blue-violet shadows and warm painterly amber lamplight. No writing, letters, numerals, runes, interface elements, brands, existing game imagery, or watermark.",
+    "tool": "Built-in image generation (image_gen)",
+    "date": "2026-12-02",
+    "final_size": [
+      768,
+      64
+    ],
+    "mode": "RGBA",
+    "post_processing": "Pillow split the generated 4 × 3 grid in reading order, cleared alpha below 64/255, trimmed to visible bounds, and proportionally resized with Lanczos. Centered the badges in a single row of twelve 64 × 64 cells with a 4 px minimum margin."
+  }
+}

@@ -41,7 +41,11 @@ static const graphic_spec GRAPHIC_SPECS[LAND_GRAPHICS_COUNT] = {
      * hurt-or-defeated) and 25 rows are enemy types; Land uses bank 1,
      * so columns 0..2 keep the meaning they always had. */
     {"fantasy-enemies", 1440u, 2800u, 15u, 25u},
-    {"pleb-bound-enemies", 888u, 1776u, 4u, 8u}
+    {"pleb-bound-enemies", 888u, 1776u, 4u, 8u},
+    {"land-title", 960u, 540u, 1u, 1u},
+    {"land-emblem", 192u, 192u, 1u, 1u},
+    {"land-medals", 256u, 64u, 4u, 1u},
+    {"land-stamps", 768u, 64u, 12u, 1u}
 };
 
 static land_graphic character_graphic(land_cast cast)

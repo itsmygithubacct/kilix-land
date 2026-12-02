@@ -1,5 +1,10 @@
 # Graphics provenance
 
+Land's title, emblem, medal and stamp art lives in [`land/`](land/); its
+prompts and processing are in [`land/prompts.json`](land/prompts.json) and
+[`land/PROVENANCE.md`](land/PROVENANCE.md). The summary for every asset
+group is [`../PROVENANCE.md`](../PROVENANCE.md).
+
 ## Per-cast rooms
 
 All four backgrounds are environment-only 960×540 runtime assets. They share a
