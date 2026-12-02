@@ -1,5 +1,6 @@
 #include "kilix_land.h"
 #include "conservatory.h"
+#include "tests.h"
 
 #include "pg_save.h"
 
@@ -1939,6 +1940,10 @@ int main(int argc, char **argv)
         return conservatory_test(argv[2]);
     if (argc == 3 && strcmp(argv[1], "--conservatory-render-test") == 0)
         return conservatory_render_test(argv[2]);
+    if (argc == 2 && strcmp(argv[1], "--trial-test") == 0)
+        return land_test_trial();
+    if (argc == 3 && strcmp(argv[1], "--progress-test") == 0)
+        return land_test_progress(argv[2]);
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
         (void)printf("kilix-land 0.4.0\n");
         return EXIT_SUCCESS;

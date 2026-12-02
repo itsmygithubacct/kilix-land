@@ -386,12 +386,26 @@ void land_game_end_trial(land_state *game);
 bool land_trial_active(const land_state *game);
 int land_trial_roster_kind(land_cast cast, int round);
 int land_trial_par_seconds(land_cast cast);
+int land_trial_enemy_hp(int base_hp, int round);
 int land_trial_combo_multiplier_tenths(int combo);
 land_medal land_trial_medal_for(land_cast cast, land_difficulty difficulty,
                                 int seconds, int hits_taken);
 const char *land_medal_name(land_medal medal);
 const char *land_difficulty_name(land_difficulty difficulty);
 void land_game_set_difficulty(land_state *game, land_difficulty difficulty);
+
+/* The demo pilot (pilot.c): attract mode and the trial tests drive the
+ * world through it with the same edges a player presses. */
+typedef struct land_pilot_command {
+    int move_x;
+    int move_y;
+    bool attack;
+    bool aim;
+    bool reload;
+} land_pilot_command;
+
+void land_pilot_fight(const land_state *game, land_pilot_command *command);
+void land_pilot_apply(land_state *game, const land_pilot_command *command);
 
 land_cast land_visible_cast(const land_state *game);
 const char *land_cast_name(land_cast cast);

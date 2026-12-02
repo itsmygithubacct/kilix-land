@@ -531,7 +531,7 @@ static const int TRIAL_ROSTERS[LAND_CAST_COUNT][LAND_TRIAL_ROUNDS] = {
 
 /* Par seconds of fighting time (respawn pauses excluded), measured with the
  * demo pilot and rounded generously: silver and gold need it. */
-static const int TRIAL_PAR_SECONDS[LAND_CAST_COUNT] = {45, 80, 70, 75};
+static const int TRIAL_PAR_SECONDS[LAND_CAST_COUNT] = {30, 50, 40, 50};
 
 int land_trial_roster_kind(land_cast cast, int round)
 {
@@ -540,6 +540,21 @@ int land_trial_roster_kind(land_cast cast, int round)
         return -1;
     kind = TRIAL_ROSTERS[cast][round];
     return kind < land_enemy_catalog_count(cast) ? kind : 0;
+}
+
+/* Trial opponents toughen round by round: +20% health per round and the
+ * champion at 250%, with Legend of Kilix's one-tag targets taking at least
+ * one more tag per round so its trial escalates too. */
+int land_trial_enemy_hp(int base_hp, int round)
+{
+    static const int PERCENT[LAND_TRIAL_ROUNDS] = {100, 120, 140, 160, 250};
+    int hp;
+    int minimum;
+    if (round < 0) round = 0;
+    if (round >= LAND_TRIAL_ROUNDS) round = LAND_TRIAL_ROUNDS - 1;
+    hp = base_hp * PERCENT[round] / 100;
+    minimum = round == LAND_TRIAL_ROUNDS - 1 ? 6 : round + 1;
+    return hp < minimum ? minimum : hp;
 }
 
 int land_trial_par_seconds(land_cast cast)
@@ -618,6 +633,9 @@ static int difficulty_damage(const land_state *game, int damage)
 
 static int difficulty_recovery(const land_state *game, int ticks)
 {
+    /* Trial opponents also press harder each round. */
+    if (land_trial_active(game))
+        ticks = ticks * (100 - 8 * game->trial_round) / 100;
     if (game->difficulty == LAND_DIFFICULTY_EASY) return ticks * 4 / 3;
     if (game->difficulty == LAND_DIFFICULTY_HARD) return ticks * 3 / 4;
     return ticks;
@@ -856,8 +874,8 @@ static void spawn_training_enemy(land_state *game)
     game->enemy_kind = kind;
     game->champion = land_trial_active(game) &&
                      game->trial_round == LAND_TRIAL_ROUNDS - 1;
-    game->enemy_max_hp = game->champion ?
-        (profile->hp * 3 / 2 < 3 ? 3 : profile->hp * 3 / 2) : profile->hp;
+    game->enemy_max_hp = land_trial_active(game) ?
+        land_trial_enemy_hp(profile->hp, game->trial_round) : profile->hp;
     game->enemy_hp = game->enemy_max_hp;
     game->enemy_defense = profile->defense;
     game->enemy_hit_ticks = 0;
