@@ -1956,6 +1956,10 @@ int main(int argc, char **argv)
         return land_test_trial();
     if (argc == 3 && strcmp(argv[1], "--progress-test") == 0)
         return land_test_progress(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--app-test") == 0)
+        return land_test_app(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--app-render-test") == 0)
+        return land_test_app_render(argv[2], asset_root());
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
         (void)printf("kilix-land 0.4.0\n");
         return EXIT_SUCCESS;

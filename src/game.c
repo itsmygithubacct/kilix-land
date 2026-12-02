@@ -851,6 +851,19 @@ void land_game_set_aiming(land_state *game, bool aiming)
     }
 }
 
+void land_game_aim_at(land_state *game, float x, float y)
+{
+    if (!game || !game->aiming || !isfinite(x) || !isfinite(y) ||
+        game->attack_ticks > 0)
+        return;
+    if (x < LAND_AIM_LEFT) x = LAND_AIM_LEFT;
+    if (x > LAND_AIM_RIGHT) x = LAND_AIM_RIGHT;
+    if (y < LAND_AIM_TOP) y = LAND_AIM_TOP;
+    if (y > LAND_AIM_BOTTOM) y = LAND_AIM_BOTTOM;
+    game->aim_x = x;
+    game->aim_y = y;
+}
+
 static void spawn_training_enemy(land_state *game)
 {
     const enemy_profile *profile;
@@ -2057,6 +2070,7 @@ bool land_game_start_trial(land_state *game)
     game->trial_bonus_flawless = 0;
     game->trial_medal = LAND_MEDAL_NONE;
     game->combo = 0;
+    game->best_combo = 0;
     game->ranged_streak = 0;
     game->aiming = false;
     game->player_x = 42.0f;

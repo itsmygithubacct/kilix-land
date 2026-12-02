@@ -42,7 +42,8 @@ LDLIBS := $(KILIX_ASSETS_LDLIBS) $(KILIX_GAME_KIT_LDLIBS)
 
 BIN := kilix-land
 SRC := src/main.c src/game.c src/graphics.c src/render.c src/audio.c \
-	src/conservatory.c src/pilot.c src/progress.c src/tests.c
+	src/conservatory.c src/pilot.c src/progress.c src/tests.c \
+	src/app.c src/app_render.c
 OBJ := $(patsubst src/%.c,build/%.o,$(SRC))
 DEPENDENCIES := $(OBJ:.o=.d)
 GRAPHICS_MANIFEST := assets/graphics/manifest.json
@@ -95,9 +96,11 @@ sdk-check:
 test: parity-check sdk-check $(BIN) $(PG_ASSET_STAMP)
 	./$(BIN) --selftest
 	./$(BIN) --trial-test
-	rm -rf build/progress-test
-	mkdir -p build/progress-test
+	$(RM) -r build/progress-test build/app-test build/app-render-test
+	mkdir -p build/progress-test build/app-test build/app-render-test
 	./$(BIN) --progress-test build/progress-test
+	./$(BIN) --app-test build/app-test
+	./$(BIN) --app-render-test build/app-render-test
 	./$(BIN) --audio-test
 	./$(BIN) --graphics-test
 	./$(BIN) --menu-render-test build/menu-preview.ppm
@@ -109,7 +112,7 @@ test: parity-check sdk-check $(BIN) $(PG_ASSET_STAMP)
 	./$(BIN) --training-render-test build/training-preview
 	mkdir -p build/walk-preview
 	./$(BIN) --walk-render-test build/walk-preview
-	rm -rf build/conservatory-test
+	$(RM) -r build/conservatory-test
 	mkdir -p build/conservatory-test
 	./$(BIN) --conservatory-test build/conservatory-test
 	mkdir -p build/conservatory-preview

@@ -381,3 +381,472 @@ int land_test_progress(const char *directory)
                  LAND_SCORE_SLOTS, LAND_STAMP_COUNT);
     return EXIT_SUCCESS;
 }
+
+/* ------------------------------------------------------------ app shell */
+
+#include "app.h"
+
+typedef enum press_kind {
+    PRESS_NONE, PRESS_DOWN, PRESS_UP, PRESS_LEFT, PRESS_RIGHT, PRESS_ENTER,
+    PRESS_ESCAPE, PRESS_PAUSE, PRESS_ATTACK, PRESS_RETRY, PRESS_HELP
+} press_kind;
+
+static void app_press(land_app *app, press_kind kind)
+{
+    land_input input;
+    (void)memset(&input, 0, sizeof input);
+    switch (kind) {
+    case PRESS_DOWN: input.menu_delta = 1; break;
+    case PRESS_UP: input.menu_delta = -1; break;
+    case PRESS_LEFT: input.menu_side = -1; break;
+    case PRESS_RIGHT: input.menu_side = 1; break;
+    case PRESS_ENTER: input.interact_pressed = true; break;
+    case PRESS_ESCAPE: input.cancel_pressed = true; break;
+    case PRESS_PAUSE: input.pause_pressed = true; break;
+    case PRESS_ATTACK: input.attack_pressed = true; break;
+    case PRESS_RETRY: input.retry_pressed = true; break;
+    case PRESS_HELP: input.help_pressed = true; break;
+    case PRESS_NONE:
+    default: break;
+    }
+    input.any_pressed = kind != PRESS_NONE;
+    land_app_step(app, &input);
+}
+
+static void app_idle(land_app *app, int ticks)
+{
+    while (ticks-- > 0) app_press(app, PRESS_NONE);
+}
+
+static void app_hold(land_app *app, int move_x, int move_y, int ticks)
+{
+    land_input input;
+    (void)memset(&input, 0, sizeof input);
+    input.move_x = move_x;
+    input.move_y = move_y;
+    while (ticks-- > 0) land_app_step(app, &input);
+}
+
+static void app_click(land_app *app, float x, float y, bool right)
+{
+    land_input input;
+    (void)memset(&input, 0, sizeof input);
+    input.pointer_valid = true;
+    input.pointer_moved = true;
+    input.pointer_x = x;
+    input.pointer_y = y;
+    input.click = !right;
+    input.right_click = right;
+    input.any_pressed = true;
+    land_app_step(app, &input);
+}
+
+static bool title_select(land_app *app, const char *label)
+{
+    int index;
+    int count = land_app_menu_count(app, LAND_SCREEN_TITLE);
+    for (index = 0; index < count; ++index) {
+        char buffer[48];
+        if (strncmp(land_app_menu_label(app, LAND_SCREEN_TITLE, index, buffer,
+                                        sizeof buffer),
+                    label, strlen(label)) == 0) {
+            while (app->title_cursor != index) app_press(app, PRESS_DOWN);
+            app_press(app, PRESS_ENTER);
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Drives the world's trial to its end with the demo pilot, through the
+ * app's own input path. */
+static void app_pilot_trial(land_app *app, int limit)
+{
+    while (limit-- > 0 && app->screen == LAND_SCREEN_PLAY) {
+        land_pilot_command command;
+        land_input input;
+        land_pilot_fight(&app->world, &command);
+        (void)memset(&input, 0, sizeof input);
+        input.move_x = command.move_x;
+        input.move_y = command.move_y;
+        input.attack_pressed = command.attack;
+        input.aim_pressed = command.aim;
+        input.reload_pressed = command.reload;
+        land_app_step(app, &input);
+    }
+}
+
+static bool app_flow(const char *directory)
+{
+    static land_app app;
+    static land_app reloaded;
+    char root[PATH_MAX];
+    char data[PATH_MAX + 32];
+    int guard;
+    CHECK(realpath(directory, root) != NULL, "app dir missing");
+    CHECK(snprintf(data, sizeof data, "%s/data", root) < (int)sizeof data,
+          "app data path");
+
+    land_app_init(&app, data);
+    CHECK(app.screen == LAND_SCREEN_TITLE &&
+          land_app_menu_count(&app, LAND_SCREEN_TITLE) == 5,
+          "fresh title menu");
+
+    /* Settings from the title: change difficulty and a volume, return. */
+    CHECK(title_select(&app, "SETTINGS") && app.screen == LAND_SCREEN_SETTINGS,
+          "title -> settings");
+    app_press(&app, PRESS_RIGHT);
+    CHECK(app.progress.settings.difficulty == LAND_DIFFICULTY_HARD,
+          "difficulty right");
+    app_press(&app, PRESS_DOWN);
+    app_press(&app, PRESS_LEFT);
+    CHECK(app.progress.settings.master_volume == 7, "master volume left");
+    app_press(&app, PRESS_ESCAPE);
+    CHECK(app.screen == LAND_SCREEN_TITLE && !app.dirty, "settings saved");
+
+    /* Help pages wrap; records open on the title too. */
+    CHECK(title_select(&app, "HOW TO PLAY") && app.screen == LAND_SCREEN_HELP,
+          "title -> help");
+    app_press(&app, PRESS_LEFT);
+    CHECK(app.help_page == 3, "help wraps left");
+    app_press(&app, PRESS_ESCAPE);
+    CHECK(title_select(&app, "RECORDS") && app.screen == LAND_SCREEN_RECORDS,
+          "title -> records");
+    app_press(&app, PRESS_ESCAPE);
+
+    /* Start: crew select, pick Pip, confirm. */
+    CHECK(title_select(&app, "START") && app.screen == LAND_SCREEN_PLAY &&
+          app.world.mode == LAND_MODE_CAST_SELECT, "start -> crew select");
+    app_press(&app, PRESS_UP);
+    app_press(&app, PRESS_ENTER);
+    CHECK(app.world.cast == LAND_CAST_PLEB_BOUND &&
+          app.world.mode == LAND_MODE_ROOM &&
+          app.world.difficulty == LAND_DIFFICULTY_HARD &&
+          app.progress.last_cast == LAND_CAST_PLEB_BOUND,
+          "crew confirm");
+
+    /* Escape pauses; resume returns. */
+    app_press(&app, PRESS_ESCAPE);
+    CHECK(app.screen == LAND_SCREEN_PAUSE, "escape pauses");
+    {
+        uint64_t frozen = app.world.simulation_tick;
+        app_idle(&app, 10);
+        CHECK(app.world.simulation_tick == frozen, "pause froze the world");
+    }
+    app_press(&app, PRESS_ENTER);
+    CHECK(app.screen == LAND_SCREEN_PLAY, "resume");
+
+    /* A click on an ally walks over and opens the conversation; finishing
+     * it earns the first stamp and records the ally as heard. */
+    {
+        float ax;
+        float ay;
+        land_actor_position(LAND_ACTOR_ALLY_1, &ax, &ay);
+        app_click(&app, ax, ay - 40.0f, false);
+        guard = 0;
+        while (app.world.mode != LAND_MODE_DIALOGUE && guard++ < 600)
+            app_idle(&app, 1);
+        CHECK(app.world.mode == LAND_MODE_DIALOGUE &&
+              app.world.conversation_actor == LAND_ACTOR_ALLY_1,
+              "click-to-talk");
+        guard = 0;
+        while (app.world.mode == LAND_MODE_DIALOGUE && guard++ < 40)
+            app_press(&app, PRESS_ENTER);
+        CHECK(land_progress_has(&app.progress, LAND_STAMP_FIRST_WORDS) &&
+              app.progress.casts[LAND_CAST_PLEB_BOUND].heard_mask == 0x2u &&
+              app.stamp_queue_count == 1, "talk stamp");
+    }
+
+    /* Into the range and through a trial with the pilot. */
+    app_hold(&app, 1, 0, 400);
+    CHECK(app.world.location == LAND_LOCATION_TRAINING, "walked into range");
+    app_idle(&app, 30);
+    app_press(&app, PRESS_ENTER);
+    CHECK(land_trial_active(&app.world), "trial from Enter");
+    app_pilot_trial(&app, 60 * 200);
+    CHECK(app.screen == LAND_SCREEN_RESULTS, "results did not open");
+    CHECK(app.results_cleared == (app.world.trial_phase == LAND_TRIAL_CLEARED),
+          "results state");
+    if (app.results_cleared) {
+        CHECK(app.progress.casts[LAND_CAST_PLEB_BOUND].trials_cleared == 1 &&
+              app.progress.casts[LAND_CAST_PLEB_BOUND].scores[0].score ==
+                  app.results_score &&
+              land_progress_has(&app.progress, LAND_STAMP_MEDALIST) &&
+              land_progress_has(&app.progress, LAND_STAMP_FIRST_KO),
+              "trial clear was not recorded");
+    }
+    app_idle(&app, 30);
+    app_press(&app, PRESS_RETRY);
+    CHECK(app.screen == LAND_SCREEN_PLAY &&
+          (land_trial_active(&app.world) || !app.results_cleared),
+          "retry did not restart");
+    app_press(&app, PRESS_ESCAPE);
+    CHECK(app.screen == LAND_SCREEN_PAUSE, "pause in range");
+    /* RESUME, ABANDON TRIAL, ... */
+    app_press(&app, PRESS_DOWN);
+    app_press(&app, PRESS_ENTER);
+    CHECK(app.screen == LAND_SCREEN_PLAY && !land_trial_active(&app.world),
+          "abandon trial");
+
+    /* Back to the title; progress reloads identically in a new app. */
+    app_press(&app, PRESS_ESCAPE);
+    guard = 0;
+    while (app.pause_cursor !=
+               land_app_menu_count(&app, LAND_SCREEN_PAUSE) - 2 &&
+           guard++ < 20)
+        app_press(&app, PRESS_UP);
+    app_press(&app, PRESS_ENTER);
+    CHECK(app.screen == LAND_SCREEN_TITLE && !app.dirty, "title from pause");
+    CHECK(land_app_menu_count(&app, LAND_SCREEN_TITLE) == 6,
+          "returning title menu offers CONTINUE");
+    land_app_init(&reloaded, data);
+    CHECK(reloaded.progress.stamps == app.progress.stamps &&
+          reloaded.progress.casts[3].knockouts ==
+              app.progress.casts[3].knockouts &&
+          reloaded.progress.settings.difficulty == LAND_DIFFICULTY_HARD,
+          "progress did not survive a restart");
+    app_press(&reloaded, PRESS_ENTER);
+    CHECK(reloaded.screen == LAND_SCREEN_PLAY &&
+          reloaded.world.cast == LAND_CAST_PLEB_BOUND &&
+          reloaded.world.mode == LAND_MODE_ROOM &&
+          reloaded.world.talked_mask == 0x2u, "continue resumes the crew");
+
+    /* Idle on the title starts the demo; a key ends it. The demo never
+     * touches saved progress. */
+    {
+        uint32_t stamps = app.progress.stamps;
+        int knockouts = land_progress_total_knockouts(&app.progress);
+        land_sound drained[LAND_SOUND_QUEUE];
+        (void)land_app_take_sounds(&app, drained, LAND_SOUND_QUEUE);
+        app_idle(&app, 20 * 60 + 2);
+        CHECK(app.attract, "attract did not start");
+        {
+            bool fought = false;
+            bool hit = false;
+            int tick;
+            for (tick = 0; tick < 60 * 40 && app.attract; ++tick) {
+                app_idle(&app, 1);
+                fought |= app.demo.location == LAND_LOCATION_TRAINING &&
+                          land_trial_active(&app.demo);
+                hit |= app.demo.enemy_hp < app.demo.enemy_max_hp;
+            }
+            CHECK(app.attract && fought && hit,
+                  "attract never fought in the range (stage %d)",
+                  (int)app.attract_stage);
+        }
+        CHECK(app.progress.stamps == stamps &&
+              land_progress_total_knockouts(&app.progress) == knockouts &&
+              app.sound_count == 0, "attract changed progress or sounded");
+        app_press(&app, PRESS_ENTER);
+        CHECK(!app.attract && app.screen == LAND_SCREEN_TITLE,
+              "key did not end attract");
+    }
+    return true;
+}
+
+int land_test_app(const char *directory)
+{
+    if (!directory || !app_flow(directory)) return EXIT_FAILURE;
+    (void)printf("PASS app title=menus settings=persisted help=4-pages "
+                 "pause=freezes click-to-talk=yes trial=results+records "
+                 "continue=restored attract=demo-only\n");
+    return EXIT_SUCCESS;
+}
+
+/* --------------------------------------------------------- app render */
+
+static bool write_frame(ki_td_soft_renderer *renderer, const land_app *app,
+                        const land_graphics *graphics, const char *directory,
+                        const char *name, int *files)
+{
+    char path[1024];
+    int written = snprintf(path, sizeof path, "%s/%s.ppm", directory, name);
+    if (written <= 0 || (size_t)written >= sizeof path ||
+        !land_app_render(renderer, app, graphics) ||
+        !sr_write_ppm(ki_td_soft_canvas(renderer), path)) {
+        (void)fprintf(stderr, "FAIL app render %s\n", name);
+        return false;
+    }
+    (*files)++;
+    return true;
+}
+
+static void seed_records(land_app *app)
+{
+    land_score_entry entry;
+    int cast;
+    for (cast = 0; cast < LAND_CAST_COUNT; ++cast) {
+        land_cast_record *record = &app->progress.casts[cast];
+        record->heard_mask = cast == 0 ? 0x0eu : 0x02u;
+        record->knockouts = 14 + cast * 3;
+        record->trials_cleared = cast < 3 ? 2 : 0;
+        record->best_combo = 9 + cast;
+        record->best_medal = cast < 3 ? (land_medal)(2 - cast % 3) :
+                             LAND_MEDAL_NONE;
+        if (cast < 3) {
+            (void)memset(&entry, 0, sizeof entry);
+            entry.score = 13450 - cast * 900;
+            entry.seconds = 34 + cast * 5;
+            entry.hits_taken = 1;
+            entry.medal = record->best_medal;
+            entry.difficulty = LAND_DIFFICULTY_NORMAL;
+            (void)land_progress_record_score(&app->progress, (land_cast)cast,
+                                             &entry);
+            entry.score -= 2300;
+            entry.medal = LAND_MEDAL_BRONZE;
+            entry.difficulty = LAND_DIFFICULTY_EASY;
+            (void)land_progress_record_score(&app->progress, (land_cast)cast,
+                                             &entry);
+        }
+    }
+    app->progress.stamps = 0x0a5bu;
+    app->progress.play_seconds = 3 * 3600 + 17 * 60;
+}
+
+int land_test_app_render(const char *directory, const char *asset_root)
+{
+    static land_app app;
+    land_graphics graphics;
+    ki_td_soft_renderer renderer = {0};
+    int files = 0;
+    bool ok = true;
+    if (!directory || !land_graphics_init(&graphics, asset_root))
+        return EXIT_FAILURE;
+    if (!ki_td_soft_renderer_init(&renderer, 960, 540)) {
+        land_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
+    land_app_init(&app, NULL);
+    app_idle(&app, 80);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory,
+                           "title-new", &files);
+    seed_records(&app);
+    app.title_cursor = 0;
+    app_idle(&app, 40);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory, "title",
+                           &files);
+    ok = ok && ki_td_soft_renderer_resize(&renderer, 800, 450) &&
+         write_frame(&renderer, &app, &graphics, directory, "title-800x450",
+                     &files);
+    ok = ok && ki_td_soft_renderer_resize(&renderer, 1280, 720) &&
+         write_frame(&renderer, &app, &graphics, directory, "title-1280x720",
+                     &files);
+    ok = ok && ki_td_soft_renderer_resize(&renderer, 960, 540);
+    (void)title_select(&app, "RECORDS");
+    app_idle(&app, 20);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory, "records",
+                           &files);
+    app_press(&app, PRESS_ESCAPE);
+    (void)title_select(&app, "SETTINGS");
+    app_press(&app, PRESS_DOWN);
+    app_idle(&app, 20);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory, "settings",
+                           &files);
+    app_press(&app, PRESS_ESCAPE);
+    (void)title_select(&app, "HOW TO PLAY");
+    {
+        int page;
+        for (page = 0; page < 4 && ok; ++page) {
+            char name[32];
+            app_idle(&app, 20);
+            (void)snprintf(name, sizeof name, "help-%d", page + 1);
+            ok = write_frame(&renderer, &app, &graphics, directory, name,
+                             &files);
+            app_press(&app, PRESS_RIGHT);
+        }
+    }
+    app_press(&app, PRESS_ESCAPE);
+    (void)title_select(&app, "CHOOSE CREW");
+    app_idle(&app, 30);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory,
+                           "crew-select", &files);
+    app_press(&app, PRESS_DOWN);
+    app_press(&app, PRESS_ENTER);
+    app_idle(&app, 40);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory, "room",
+                           &files);
+    app_press(&app, PRESS_ESCAPE);
+    app_idle(&app, 20);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory, "pause",
+                           &files);
+    app_press(&app, PRESS_ESCAPE);
+    app_hold(&app, 1, 0, 400);
+    app_idle(&app, 40);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory,
+                           "range-banner", &files);
+    app_idle(&app, 120);
+    app_press(&app, PRESS_ENTER);
+    app_idle(&app, 75);
+    ok = ok && write_frame(&renderer, &app, &graphics, directory,
+                           "trial-countdown", &files);
+    {
+        int guard = 0;
+        bool shot_hit = false;
+        bool shot_late = false;
+        while (app.screen == LAND_SCREEN_PLAY && guard++ < 60 * 200 && ok) {
+            land_pilot_command command;
+            land_input input;
+            land_pilot_fight(&app.world, &command);
+            (void)memset(&input, 0, sizeof input);
+            input.move_x = command.move_x;
+            input.move_y = command.move_y;
+            input.attack_pressed = command.attack;
+            input.aim_pressed = command.aim;
+            input.reload_pressed = command.reload;
+            land_app_step(&app, &input);
+            if (!shot_hit && app.hitstop_ticks > 0 && app.fx.particles[0].life
+                > 0 && app.world.trial_round >= 1) {
+                shot_hit = true;
+                ok = write_frame(&renderer, &app, &graphics, directory,
+                                 "trial-hit", &files);
+            }
+            if (!shot_late && app.world.trial_round >= 4 &&
+                app.world.enemy_hp > 0 && app.world.enemy_hp * 2 <
+                app.world.enemy_max_hp) {
+                shot_late = true;
+                ok = write_frame(&renderer, &app, &graphics, directory,
+                                 "trial-champion", &files);
+            }
+        }
+    }
+    app_idle(&app, 90);
+    ok = ok && app.screen == LAND_SCREEN_RESULTS &&
+         write_frame(&renderer, &app, &graphics, directory, "results",
+                     &files);
+    ok = ok && ki_td_soft_renderer_resize(&renderer, 800, 450) &&
+         write_frame(&renderer, &app, &graphics, directory,
+                     "results-800x450", &files);
+    ok = ok && ki_td_soft_renderer_resize(&renderer, 960, 540);
+    /* A failed run: knocked out in round one. */
+    app_press(&app, PRESS_RETRY);
+    app.world.player_hp = 1;
+    {
+        int guard = 0;
+        while (app.screen == LAND_SCREEN_PLAY && guard++ < 60 * 60)
+            app_idle(&app, 1);
+    }
+    app_idle(&app, 60);
+    ok = ok && app.screen == LAND_SCREEN_RESULTS &&
+         write_frame(&renderer, &app, &graphics, directory, "results-fail",
+                     &files);
+    /* The demo. */
+    {
+        static land_app demo;
+        land_app_init(&demo, NULL);
+        land_app_start_attract(&demo);
+        app_idle(&demo, 140);
+        ok = ok && write_frame(&renderer, &demo, &graphics, directory,
+                               "attract-talk", &files);
+        app_idle(&demo, 60 * 12);
+        ok = ok && write_frame(&renderer, &demo, &graphics, directory,
+                               "attract-fight", &files);
+    }
+    ki_td_soft_renderer_destroy(&renderer);
+    land_graphics_shutdown(&graphics);
+    if (!ok) return EXIT_FAILURE;
+    (void)printf("PASS app-render files=%d screens=title,records,settings,"
+                 "help,crew,room,pause,range,trial,results,attract "
+                 "sizes=800x450,960x540,1280x720 directory=%s\n", files,
+                 directory);
+    return EXIT_SUCCESS;
+}

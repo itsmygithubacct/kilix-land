@@ -375,6 +375,8 @@ bool land_game_interact(land_state *game);
 bool land_game_attack(land_state *game);
 bool land_game_reload(land_state *game);
 void land_game_set_aiming(land_state *game, bool aiming);
+/* Pointer aiming: places the reticle (clamped) while aim mode is up. */
+void land_game_aim_at(land_state *game, float x, float y);
 bool land_game_target_locked(const land_state *game);
 int land_rook_range(const land_state *game);
 int land_rook_hit_chance(const land_state *game);
@@ -447,6 +449,35 @@ bool land_graphics_hero_motion_cell(
 
 bool land_render(ki_td_soft_renderer *renderer, const land_state *game,
                  const land_graphics *graphics);
+
+/* What the shell changes about a world frame. Zeroed options draw exactly
+ * what land_render draws. */
+typedef struct land_scene_options {
+    float shake_x;            /* logical pixels */
+    float shake_y;
+    bool hide_chrome;         /* header, prompts, toasts, HUD: demo/title */
+    bool hide_hints;          /* header control strip */
+    bool hide_header;         /* the whole header: the demo draws its own */
+    bool show_medals;         /* medal badges in the cast menu */
+    land_medal cast_medals[LAND_CAST_COUNT];
+} land_scene_options;
+
+/* Draws the world without packing the frame, so overlays can follow. */
+bool land_render_scene(ki_td_soft_renderer *renderer, const land_state *game,
+                       const land_graphics *graphics,
+                       const land_scene_options *options);
+bool land_render_view(ki_td_soft_renderer *renderer, ki_td_view *view);
+/* One actor of a world state, at its world position; the title screen
+ * poses the four heroes with it. */
+void land_render_actor(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                       const land_state *game, const land_graphics *graphics,
+                       int actor);
+/* Land's text: 8x16 glyphs scaled to the view, with a drop shadow. */
+void land_render_text(ki_td_soft_renderer *renderer, const ki_td_view *view,
+                      float x, float y, const char *text, uint32_t color,
+                      int size);
+int land_render_text_width(const ki_td_view *view, const char *text,
+                           int size);
 
 /* What Land's strip says over the conservatory. The plant draws its own
  * screens but not its keys: the bindings are the host's, so Land names them. */
