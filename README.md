@@ -49,7 +49,7 @@ houseplant that keeps growing while you are away.
 
 ## Requirements
 
-- A terminal with the Kitty graphics protocol: Kilix, Kitty, Ghostty or
+- A terminal with the Kitty graphics protocol: [Kilix](https://github.com/itsmygithubacct/kilix), Kitty, Ghostty or
   WezTerm. The game draws pixels, not characters, and refuses to start
   elsewhere (tmux and plain xterm included).
 - Linux or another POSIX system with a C11 compiler, `make` and zlib
