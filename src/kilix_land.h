@@ -37,6 +37,60 @@
 #define LAND_PLAYER_RECOVERY_TICKS \
     LAND_PARITY_LEGEND_KNOCKOUT_TICKS
 
+/* Difficulty only reshapes the range opponents' tempo and damage. NORMAL is
+ * the source games' own numbers, so every parity check runs at NORMAL. */
+typedef enum land_difficulty {
+    LAND_DIFFICULTY_EASY = 0,
+    LAND_DIFFICULTY_NORMAL = 1,
+    LAND_DIFFICULTY_HARD = 2,
+    LAND_DIFFICULTY_COUNT = 3
+} land_difficulty;
+
+/* The Range Trial: five fixed opponents per cast, the last a champion. */
+#define LAND_TRIAL_ROUNDS 5
+#define LAND_TRIAL_COUNTDOWN_TICKS 180
+#define LAND_TRIAL_HEAL_PERCENT 25
+
+typedef enum land_trial_phase {
+    LAND_TRIAL_OFF = 0,
+    LAND_TRIAL_COUNTDOWN = 1,
+    LAND_TRIAL_FIGHT = 2,
+    LAND_TRIAL_CLEARED = 3,
+    LAND_TRIAL_FAILED = 4
+} land_trial_phase;
+
+typedef enum land_medal {
+    LAND_MEDAL_NONE = -1,
+    LAND_MEDAL_BRONZE = 0,
+    LAND_MEDAL_SILVER = 1,
+    LAND_MEDAL_GOLD = 2,
+    LAND_MEDAL_PLATINUM = 3,
+    LAND_MEDAL_COUNT = 4
+} land_medal;
+
+/* One-shot happenings the shell turns into sound, particles and records.
+ * The world only ever sets bits; whoever presents them clears the mask. */
+enum {
+    LAND_EVENT_HIT = 1u << 0,
+    LAND_EVENT_WHIFF = 1u << 1,
+    LAND_EVENT_CRITICAL = 1u << 2,
+    LAND_EVENT_ENEMY_KO = 1u << 3,
+    LAND_EVENT_PLAYER_HURT = 1u << 4,
+    LAND_EVENT_PLAYER_KO = 1u << 5,
+    LAND_EVENT_DODGE = 1u << 6,
+    LAND_EVENT_ROUND_CLEAR = 1u << 7,
+    LAND_EVENT_TRIAL_CLEAR = 1u << 8,
+    LAND_EVENT_TRIAL_FAIL = 1u << 9,
+    LAND_EVENT_COUNTDOWN = 1u << 10,
+    LAND_EVENT_GO = 1u << 11,
+    LAND_EVENT_TALK_DONE = 1u << 12,
+    LAND_EVENT_ENTER_TRAINING = 1u << 13,
+    LAND_EVENT_LEAVE_TRAINING = 1u << 14,
+    LAND_EVENT_ENTER_CONSERVATORY = 1u << 15,
+    LAND_EVENT_TRIAL_START = 1u << 16,
+    LAND_EVENT_ENEMY_SPAWN = 1u << 17
+};
+
 typedef enum land_mode {
     LAND_MODE_ROOM = 0,
     LAND_MODE_DIALOGUE = 1,
@@ -260,6 +314,37 @@ typedef struct land_state {
     float enemy_attack_target_x;
     float enemy_attack_target_y;
     char toast[96];
+
+    /* Overhaul systems. None of them change a source calculation at
+     * NORMAL difficulty; they only score, pace and remember it. */
+    land_difficulty difficulty;
+    land_trial_phase trial_phase;
+    int trial_round;
+    int trial_phase_ticks;
+    int trial_ticks;
+    int trial_score;
+    int trial_hits_taken;
+    int trial_round_hits_taken;
+    int trial_bonus_time;
+    int trial_bonus_flawless;
+    land_medal trial_medal;
+    bool champion;
+    int combo;
+    int best_combo;
+    int ranged_streak;
+    int best_ranged_streak;
+    int session_kos;
+    int session_dodges;
+    uint32_t events;
+    int event_actor;
+    int event_damage;
+    int event_points;
+    float event_x;
+    float event_y;
+    /* Bit per cast: that cast's trial has been cleared at least once, which
+     * unlocks one trial conversation per ally (trial_talked_mask). */
+    uint32_t trial_cleared_mask;
+    uint32_t trial_talked_mask;
 } land_state;
 
 typedef struct land_graphics {
@@ -293,6 +378,20 @@ void land_game_open_cast_select(land_state *game);
 void land_game_move_cast_cursor(land_state *game, int delta);
 bool land_game_confirm_cast(land_state *game);
 bool land_game_validate(const land_state *game, char *error, size_t error_size);
+
+/* Range Trial. start refuses outside the range, while knocked out, or when
+ * a trial is already running; end returns to free practice. */
+bool land_game_start_trial(land_state *game);
+void land_game_end_trial(land_state *game);
+bool land_trial_active(const land_state *game);
+int land_trial_roster_kind(land_cast cast, int round);
+int land_trial_par_seconds(land_cast cast);
+int land_trial_combo_multiplier_tenths(int combo);
+land_medal land_trial_medal_for(land_cast cast, land_difficulty difficulty,
+                                int seconds, int hits_taken);
+const char *land_medal_name(land_medal medal);
+const char *land_difficulty_name(land_difficulty difficulty);
+void land_game_set_difficulty(land_state *game, land_difficulty difficulty);
 
 land_cast land_visible_cast(const land_state *game);
 const char *land_cast_name(land_cast cast);

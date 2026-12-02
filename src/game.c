@@ -357,7 +357,105 @@ static const conversation REPEAT_CONVERSATIONS[LAND_CAST_COUNT][3] = {
     }
 };
 
+/* Once a cast clears its Range Trial, each ally has one thing to say about
+ * it before falling back to their repeat line. */
+static const dialogue_beat LEGEND_BADGER_TRIAL[] = {
+    {LAND_ACTOR_ALLY_1, 0, "I heard the range bell ring five times. That bell only rings for finishers."},
+    {LAND_ACTOR_HERO, 1, "It also rang once when I tripped on it. Let us count the real five."},
+    {LAND_ACTOR_ALLY_1, 0, "I am engraving the real five on your clasp. Small letters."}
+};
+
+static const dialogue_beat LEGEND_BEACON_TRIAL[] = {
+    {LAND_ACTOR_ALLY_2, 0, "The beacon flared gold while you fought the champion. It approves."},
+    {LAND_ACTOR_HERO, 0, "Tell it the champion was very polite about losing."},
+    {LAND_ACTOR_ALLY_2, 1, "Beacons do not pass on messages. They only glow smugly."}
+};
+
+static const dialogue_beat LEGEND_COURIER_TRIAL[] = {
+    {LAND_ACTOR_ALLY_3, 0, "I ran the trial results to every post in the valley before you cooled down."},
+    {LAND_ACTOR_HERO, 1, "Every post? There are only four posts."},
+    {LAND_ACTOR_ALLY_3, 1, "Then I ran them twice. Fame needs repetition."}
+};
+
+static const dialogue_beat CHUM_CIPHER_TRIAL[] = {
+    {LAND_ACTOR_ALLY_1, 0, "I scraped the range telemetry. Your footwork beat my model by a margin."},
+    {LAND_ACTOR_HERO, 1, "Your model is welcome to come and try the champion itself."},
+    {LAND_ACTOR_ALLY_1, 0, "It declined. Models are cowards. That is why I like them."}
+};
+
+static const dialogue_beat CHUM_PATCH_TRIAL[] = {
+    {LAND_ACTOR_ALLY_2, 0, "You cycled the Predator clean through five hostiles. The relay barely blinked."},
+    {LAND_ACTOR_HERO, 0, "Bernard blinked. I saw him."},
+    {LAND_ACTOR_ALLY_2, 1, "Bernard is a light. Please stop crediting him with opinions."}
+};
+
+static const dialogue_beat CHUM_MARA_TRIAL[] = {
+    {LAND_ACTOR_ALLY_3, 0, "Somebody is already selling footage of your trial run downstairs."},
+    {LAND_ACTOR_HERO, 1, "Do I get a cut?"},
+    {LAND_ACTOR_ALLY_3, 0, "You get my respect, which is worth considerably more and pays nothing."}
+};
+
+static const dialogue_beat FANTASY_MIRA_TRIAL[] = {
+    {LAND_ACTOR_ALLY_1, 0, "The star compass spun a full circle when the champion fell. I took notes."},
+    {LAND_ACTOR_HERO, 1, "What did the notes conclude?"},
+    {LAND_ACTOR_ALLY_1, 0, "That you should not stand near the compass while swinging a sword."}
+};
+
+static const dialogue_beat FANTASY_SOL_TRIAL[] = {
+    {LAND_ACTOR_ALLY_2, 0, "I baked a victory loaf the moment I heard. It is shaped like a blade."},
+    {LAND_ACTOR_HERO, 0, "A bronze blade, I hope. The silver ones are vain."},
+    {LAND_ACTOR_ALLY_2, 1, "Bronze crust, honey edge. Do not swing it at anyone."}
+};
+
+static const dialogue_beat FANTASY_TAMSIN_TRIAL[] = {
+    {LAND_ACTOR_ALLY_3, 0, "I have filed your trial in the archive under heroic, minor, ongoing."},
+    {LAND_ACTOR_HERO, 1, "Minor?"},
+    {LAND_ACTOR_ALLY_3, 0, "Every legend starts in the minor drawer. The major drawer is stuck."}
+};
+
+static const dialogue_beat PLEB_MO_TRIAL[] = {
+    {LAND_ACTOR_ALLY_1, 0, "You beat five things with a bent bat. My grandma did that once, at bingo."},
+    {LAND_ACTOR_HERO, 1, "Was it the bat or the bingo that got bent?"},
+    {LAND_ACTOR_ALLY_1, 0, "Nobody knows. The bingo hall will not discuss it."}
+};
+
+static const dialogue_beat PLEB_DOT_TRIAL[] = {
+    {LAND_ACTOR_ALLY_2, 0, "The pigeon committee issued you a certificate of mild bravery."},
+    {LAND_ACTOR_HERO, 0, "Mild? I fought a champion."},
+    {LAND_ACTOR_ALLY_2, 1, "Their scale tops out at mild. They are very cautious birds."}
+};
+
+static const dialogue_beat PLEB_BERYL_TRIAL[] = {
+    {LAND_ACTOR_ALLY_3, 0, "My moon receiver picked up applause. From the moon, presumably."},
+    {LAND_ACTOR_HERO, 1, "Tell the moon I accept compliments in snack form."},
+    {LAND_ACTOR_ALLY_3, 0, "Transmitting now. Expect a delivery in roughly four hundred years."}
+};
+
+static const conversation TRIAL_CONVERSATIONS[LAND_CAST_COUNT][3] = {
+    {
+        CONVERSATION_OF(LEGEND_BADGER_TRIAL),
+        CONVERSATION_OF(LEGEND_BEACON_TRIAL),
+        CONVERSATION_OF(LEGEND_COURIER_TRIAL)
+    },
+    {
+        CONVERSATION_OF(CHUM_CIPHER_TRIAL),
+        CONVERSATION_OF(CHUM_PATCH_TRIAL),
+        CONVERSATION_OF(CHUM_MARA_TRIAL)
+    },
+    {
+        CONVERSATION_OF(FANTASY_MIRA_TRIAL),
+        CONVERSATION_OF(FANTASY_SOL_TRIAL),
+        CONVERSATION_OF(FANTASY_TAMSIN_TRIAL)
+    },
+    {
+        CONVERSATION_OF(PLEB_MO_TRIAL),
+        CONVERSATION_OF(PLEB_DOT_TRIAL),
+        CONVERSATION_OF(PLEB_BERYL_TRIAL)
+    }
+};
+
 static void set_toast(land_state *game, const char *message);
+static void enemy_defeated(land_state *game);
 
 static bool cast_valid(land_cast cast)
 {
@@ -419,6 +517,118 @@ static int clamp_int(int value, int minimum, int maximum)
     if (value < minimum) return minimum;
     if (value > maximum) return maximum;
     return value;
+}
+
+/* Five fixed opponents per cast, easiest first, so every attempt at a
+ * cast's trial is the same test and scores compare. The fifth is fought as
+ * a champion. Indices are into each cast's ordinary (non-boss) roster. */
+static const int TRIAL_ROSTERS[LAND_CAST_COUNT][LAND_TRIAL_ROUNDS] = {
+    {0, 2, 7, 13, 14},
+    {1, 0, 3, 8, 2},
+    {1, 0, 3, 2, 4},
+    {3, 1, 0, 4, 2}
+};
+
+/* Par seconds of fighting time (respawn pauses excluded), measured with the
+ * demo pilot and rounded generously: silver and gold need it. */
+static const int TRIAL_PAR_SECONDS[LAND_CAST_COUNT] = {45, 80, 70, 75};
+
+int land_trial_roster_kind(land_cast cast, int round)
+{
+    int kind;
+    if (!cast_valid(cast) || round < 0 || round >= LAND_TRIAL_ROUNDS)
+        return -1;
+    kind = TRIAL_ROSTERS[cast][round];
+    return kind < land_enemy_catalog_count(cast) ? kind : 0;
+}
+
+int land_trial_par_seconds(land_cast cast)
+{
+    return cast_valid(cast) ? TRIAL_PAR_SECONDS[cast] : 60;
+}
+
+bool land_trial_active(const land_state *game)
+{
+    return game && game->trial_phase != LAND_TRIAL_OFF;
+}
+
+/* x1.0 at no combo, +0.1 per chained hit, capped at x3.0. */
+int land_trial_combo_multiplier_tenths(int combo)
+{
+    if (combo < 0) combo = 0;
+    if (combo > 20) combo = 20;
+    return 10 + combo;
+}
+
+land_medal land_trial_medal_for(land_cast cast, land_difficulty difficulty,
+                                int seconds, int hits_taken)
+{
+    bool under_par = seconds <= land_trial_par_seconds(cast);
+    if (hits_taken == 0 && under_par &&
+        difficulty >= LAND_DIFFICULTY_NORMAL)
+        return LAND_MEDAL_PLATINUM;
+    if (under_par && hits_taken <= 2) return LAND_MEDAL_GOLD;
+    if (under_par || hits_taken <= 2) return LAND_MEDAL_SILVER;
+    return LAND_MEDAL_BRONZE;
+}
+
+const char *land_medal_name(land_medal medal)
+{
+    switch (medal) {
+    case LAND_MEDAL_BRONZE: return "BRONZE";
+    case LAND_MEDAL_SILVER: return "SILVER";
+    case LAND_MEDAL_GOLD: return "GOLD";
+    case LAND_MEDAL_PLATINUM: return "PLATINUM";
+    case LAND_MEDAL_NONE:
+    case LAND_MEDAL_COUNT:
+    default: return "NONE";
+    }
+}
+
+const char *land_difficulty_name(land_difficulty difficulty)
+{
+    switch (difficulty) {
+    case LAND_DIFFICULTY_EASY: return "EASY";
+    case LAND_DIFFICULTY_HARD: return "HARD";
+    case LAND_DIFFICULTY_NORMAL:
+    case LAND_DIFFICULTY_COUNT:
+    default: return "NORMAL";
+    }
+}
+
+void land_game_set_difficulty(land_state *game, land_difficulty difficulty)
+{
+    if (!game) return;
+    if (difficulty < LAND_DIFFICULTY_EASY ||
+        difficulty >= LAND_DIFFICULTY_COUNT)
+        difficulty = LAND_DIFFICULTY_NORMAL;
+    game->difficulty = difficulty;
+}
+
+/* Easy halves an opponent's damage (rounding up); Hard adds half again. */
+static int difficulty_damage(const land_state *game, int damage)
+{
+    if (damage <= 0) return damage;
+    if (game->difficulty == LAND_DIFFICULTY_EASY)
+        return (damage + 1) / 2;
+    if (game->difficulty == LAND_DIFFICULTY_HARD)
+        return (damage * 3 + 1) / 2;
+    return damage;
+}
+
+static int difficulty_recovery(const land_state *game, int ticks)
+{
+    if (game->difficulty == LAND_DIFFICULTY_EASY) return ticks * 4 / 3;
+    if (game->difficulty == LAND_DIFFICULTY_HARD) return ticks * 3 / 4;
+    return ticks;
+}
+
+/* Extra wind-up before an opponent's impact: more time to read and dodge. */
+static int difficulty_windup(const land_state *game)
+{
+    if (game->difficulty == LAND_DIFFICULTY_EASY) return 12;
+    if (game->difficulty == LAND_DIFFICULTY_HARD) return -6;
+    return 0;
 }
 
 static void clear_attack(land_state *game)
@@ -633,15 +843,22 @@ static void spawn_training_enemy(land_state *game)
     count = land_enemy_catalog_count(game->cast);
     if (count <= 0) return;
     previous = game->enemy_kind;
-    kind = (int)(next_random(game) % (uint32_t)count);
-    if (count > 1 && kind == previous)
-        kind = (kind + 1 + (int)(next_random(game) %
-               (uint32_t)(count - 1))) % count;
+    if (land_trial_active(game)) {
+        kind = land_trial_roster_kind(game->cast, game->trial_round);
+    } else {
+        kind = (int)(next_random(game) % (uint32_t)count);
+        if (count > 1 && kind == previous)
+            kind = (kind + 1 + (int)(next_random(game) %
+                   (uint32_t)(count - 1))) % count;
+    }
     profile = enemy_profile_for(game->cast, kind);
     if (!profile) return;
     game->enemy_kind = kind;
-    game->enemy_max_hp = profile->hp;
-    game->enemy_hp = profile->hp;
+    game->champion = land_trial_active(game) &&
+                     game->trial_round == LAND_TRIAL_ROUNDS - 1;
+    game->enemy_max_hp = game->champion ?
+        (profile->hp * 3 / 2 < 3 ? 3 : profile->hp * 3 / 2) : profile->hp;
+    game->enemy_hp = game->enemy_max_hp;
     game->enemy_defense = profile->defense;
     game->enemy_hit_ticks = 0;
     game->enemy_respawn_ticks = 0;
@@ -657,8 +874,14 @@ static void spawn_training_enemy(land_state *game)
         game->cast == LAND_CAST_CHUMRUNNER ? 6 : 0;
     game->enemy_moving = false;
     clear_enemy_action(game);
-    set_player_profile(game, true);
+    /* Free practice refills between opponents. A trial carries the hero's
+     * health from round to round; it heals a quarter instead. */
+    if (!land_trial_active(game) || game->trial_round == 0)
+        set_player_profile(game, true);
+    else
+        set_player_profile(game, false);
     game->training_generation++;
+    game->events |= LAND_EVENT_ENEMY_SPAWN;
 }
 
 static void enter_training(land_state *game)
@@ -673,6 +896,10 @@ static void enter_training(land_state *game)
     game->aiming = false;
     game->rook_reload_ticks = 0;
     game->nearest_actor = -1;
+    game->trial_phase = LAND_TRIAL_OFF;
+    game->combo = 0;
+    game->ranged_streak = 0;
+    game->events |= LAND_EVENT_ENTER_TRAINING;
     clear_attack(game);
     reset_player_resources(game);
     spawn_training_enemy(game);
@@ -689,6 +916,12 @@ static void enter_training(land_state *game)
 
 static void return_to_social_room(land_state *game)
 {
+    game->trial_phase = LAND_TRIAL_OFF;
+    game->trial_phase_ticks = 0;
+    game->champion = false;
+    game->combo = 0;
+    game->ranged_streak = 0;
+    game->events |= LAND_EVENT_LEAVE_TRAINING;
     game->location = LAND_LOCATION_SOCIAL;
     game->player_x = 448.0f;
     game->player_y = 238.0f;
@@ -721,6 +954,7 @@ static void return_to_social_room(land_state *game)
 static void enter_conservatory(land_state *game)
 {
     game->location = LAND_LOCATION_CONSERVATORY;
+    game->events |= LAND_EVENT_ENTER_CONSERVATORY;
     game->player_y = LAND_FLOOR_TOP;
     game->facing = LAND_FACING_UP;
     game->attack_facing = LAND_FACING_UP;
@@ -760,6 +994,11 @@ static const conversation *active_conversation(const land_state *game)
         return NULL;
     index = game->conversation_actor - LAND_ACTOR_ALLY_1;
     bit = UINT32_C(1) << (unsigned int)game->conversation_actor;
+    if ((game->talked_mask & bit) != 0u &&
+        (game->trial_cleared_mask &
+         (UINT32_C(1) << (unsigned int)game->cast)) != 0u &&
+        (game->trial_talked_mask & bit) == 0u)
+        return &TRIAL_CONVERSATIONS[game->cast][index];
     return (game->talked_mask & bit) != 0u ?
            &REPEAT_CONVERSATIONS[game->cast][index] :
            &FIRST_CONVERSATIONS[game->cast][index];
@@ -933,6 +1172,9 @@ void land_game_init(land_state *game)
     game->nearest_actor = -1;
     game->conversation_actor = -1;
     game->enemy_kind = -1;
+    game->difficulty = LAND_DIFFICULTY_NORMAL;
+    game->trial_medal = LAND_MEDAL_NONE;
+    game->event_actor = -1;
     reset_player_resources(game);
     set_player_profile(game, true);
     clear_enemy_action(game);
@@ -1000,6 +1242,12 @@ bool land_game_confirm_cast(land_state *game)
     game->training_generation = 0;
     game->training_wins = 0;
     game->training_losses = 0;
+    game->trial_phase = LAND_TRIAL_OFF;
+    game->trial_phase_ticks = 0;
+    game->champion = false;
+    game->combo = 0;
+    game->ranged_streak = 0;
+    if (changed) game->trial_talked_mask = 0u;
     reset_player_resources(game);
     set_player_profile(game, true);
     clear_enemy_action(game);
@@ -1023,7 +1271,9 @@ bool land_game_attack(land_state *game)
         game->location != LAND_LOCATION_TRAINING ||
         game->player_hp <= 0 || game->player_recovery_ticks > 0 ||
         game->attack_cooldown_ticks > 0 ||
-        game->rook_reload_ticks > 0)
+        game->rook_reload_ticks > 0 ||
+        game->trial_phase == LAND_TRIAL_COUNTDOWN ||
+        game->trial_phase == LAND_TRIAL_CLEARED)
         return false;
 
     if (!game->aiming)
@@ -1257,7 +1507,18 @@ static void apply_attack_impact(land_state *game)
     char message[96];
     if (!game || game->attack_landed) return;
     game->attack_landed = true;
+    game->event_x = game->attack == LAND_ATTACK_KILIX_LASER ||
+                    game->attack == LAND_ATTACK_ROOK_PREDATOR ?
+                    game->attack_target_x : land_enemy_target_x(game);
+    game->event_y = game->attack == LAND_ATTACK_KILIX_LASER ||
+                    game->attack == LAND_ATTACK_ROOK_PREDATOR ?
+                    game->attack_target_y : land_enemy_target_y(game);
     if (!game->attack_will_hit || game->enemy_hp <= 0) {
+        game->events |= LAND_EVENT_WHIFF;
+        game->combo = 0;
+        if (game->attack == LAND_ATTACK_KILIX_LASER ||
+            game->attack == LAND_ATTACK_ROOK_PREDATOR)
+            game->ranged_streak = 0;
         if (game->attack == LAND_ATTACK_ROOK_PREDATOR &&
             game->attack_hit_roll > game->attack_hit_chance) {
             (void)snprintf(message, sizeof message,
@@ -1281,18 +1542,40 @@ static void apply_attack_impact(land_state *game)
             set_toast(game, "Good swing. Move closer for the weapon to connect.");
         return;
     }
+    {
+        int dealt = game->attack_damage < game->enemy_hp ?
+                    game->attack_damage : game->enemy_hp;
+        int percent = game->enemy_max_hp > 0 ?
+                      dealt * 100 / game->enemy_max_hp : 100;
+        game->combo++;
+        if (game->combo > game->best_combo) game->best_combo = game->combo;
+        if (game->attack == LAND_ATTACK_KILIX_LASER ||
+            game->attack == LAND_ATTACK_ROOK_PREDATOR) {
+            game->ranged_streak++;
+            if (game->ranged_streak > game->best_ranged_streak)
+                game->best_ranged_streak = game->ranged_streak;
+        }
+        game->events |= LAND_EVENT_HIT;
+        if (game->attack_critical) game->events |= LAND_EVENT_CRITICAL;
+        game->event_damage = game->attack_damage;
+        game->event_points = 0;
+        if (game->trial_phase == LAND_TRIAL_FIGHT) {
+            game->event_points =
+                (25 + percent) *
+                land_trial_combo_multiplier_tenths(game->combo - 1) / 10;
+            game->trial_score += game->event_points;
+        }
+    }
     game->enemy_hp -= game->attack_damage;
     if (game->enemy_hp < 0) game->enemy_hp = 0;
     game->enemy_hit_ticks = 6;
     if (game->enemy_hp == 0) {
-        clear_enemy_action(game);
-        game->enemy_attack_cooldown_ticks = 0;
-        game->enemy_moving = false;
-        game->training_wins++;
-        game->enemy_respawn_ticks = LAND_ENEMY_RESPAWN_TICKS;
         (void)snprintf(message, sizeof message,
                        "%s cleared. A new training target is incoming.",
                        land_enemy_name(game));
+        set_toast(game, message);
+        enemy_defeated(game);
+        return;
     } else {
         if (game->attack_critical)
             (void)snprintf(message, sizeof message,
@@ -1309,6 +1592,71 @@ static void apply_attack_impact(land_state *game)
                            land_enemy_name(game), game->enemy_hp,
                            game->enemy_max_hp);
     }
+    set_toast(game, message);
+}
+
+/*
+ * Every way an opponent leaves the range -- beaten, or a hostile walking off
+ * with an empty magazine -- goes through here, so trial rounds advance the
+ * same way for both.
+ */
+static void enemy_defeated(land_state *game)
+{
+    char message[96];
+    clear_enemy_action(game);
+    game->enemy_hp = 0;
+    game->enemy_attack_cooldown_ticks = 0;
+    game->enemy_moving = false;
+    game->training_wins++;
+    game->session_kos++;
+    game->enemy_respawn_ticks = LAND_ENEMY_RESPAWN_TICKS;
+    game->events |= LAND_EVENT_ENEMY_KO;
+    game->event_x = land_enemy_target_x(game);
+    game->event_y = land_enemy_target_y(game);
+    if (game->trial_phase != LAND_TRIAL_FIGHT) return;
+
+    game->trial_score += game->champion ? 2000 :
+                         500 * (game->trial_round + 1);
+    if (game->trial_round_hits_taken == 0) game->trial_score += 750;
+    game->events |= LAND_EVENT_ROUND_CLEAR;
+    game->trial_round++;
+    game->trial_round_hits_taken = 0;
+    if (game->trial_round >= LAND_TRIAL_ROUNDS) {
+        int seconds = game->trial_ticks / LAND_SIMULATION_HZ;
+        int par = land_trial_par_seconds(game->cast);
+        int total;
+        game->trial_bonus_time = seconds < par ? (par - seconds) * 40 : 0;
+        game->trial_bonus_flawless = game->trial_hits_taken == 0 ? 3000 : 0;
+        total = game->trial_score + game->trial_bonus_time +
+                game->trial_bonus_flawless;
+        if (game->difficulty == LAND_DIFFICULTY_EASY) total = total * 3 / 4;
+        else if (game->difficulty == LAND_DIFFICULTY_HARD)
+            total = total * 3 / 2;
+        game->trial_score = total;
+        game->trial_medal = land_trial_medal_for(
+            game->cast, game->difficulty, seconds, game->trial_hits_taken);
+        game->trial_phase = LAND_TRIAL_CLEARED;
+        game->trial_phase_ticks = 0;
+        game->enemy_respawn_ticks = 0;
+        game->enemy_kind = land_trial_roster_kind(game->cast,
+                                                  LAND_TRIAL_ROUNDS - 1);
+        game->champion = false;
+        game->events |= LAND_EVENT_TRIAL_CLEAR;
+        game->trial_cleared_mask |= UINT32_C(1) << (unsigned int)game->cast;
+        (void)snprintf(message, sizeof message,
+                       "TRIAL CLEARED: %s medal, %d points.",
+                       land_medal_name(game->trial_medal),
+                       game->trial_score);
+        set_toast(game, message);
+        return;
+    }
+    game->player_hp += game->player_max_hp * LAND_TRIAL_HEAL_PERCENT / 100;
+    if (game->player_hp > game->player_max_hp)
+        game->player_hp = game->player_max_hp;
+    (void)snprintf(message, sizeof message, "Round %d cleared. %s next.",
+                   game->trial_round,
+                   game->trial_round == LAND_TRIAL_ROUNDS - 1 ?
+                   "The CHAMPION is" : "Another opponent is");
     set_toast(game, message);
 }
 
@@ -1389,10 +1737,9 @@ static void start_enemy_action(land_state *game,
                      game->enemy_reserve_ammo : 3;
         if (loaded <= 0) {
             game->enemy_hp = 0;
-            game->enemy_respawn_ticks = LAND_ENEMY_RESPAWN_TICKS;
-            game->training_wins++;
             set_toast(game,
                 "The hostile is out of ammunition and withdraws.");
+            enemy_defeated(game);
             return;
         }
         game->enemy_magazine = loaded;
@@ -1517,10 +1864,12 @@ static void start_enemy_action(land_state *game,
     }
 
     game->enemy_action = LAND_ENEMY_ACTION_ATTACK;
-    game->enemy_attack_total_ticks = profile->ranged ? 42 : 34;
+    game->enemy_attack_total_ticks = (profile->ranged ? 42 : 34) +
+                                     difficulty_windup(game);
     game->enemy_attack_ticks = game->enemy_attack_total_ticks;
     game->enemy_attack_impact_ticks = profile->ranged ? 12 : 9;
-    game->enemy_attack_damage = damage;
+    if (game->champion) damage += damage / 4;
+    game->enemy_attack_damage = difficulty_damage(game, damage);
     game->enemy_attack_landed = false;
     game->enemy_attack_hit = false;
     game->enemy_attack_ranged = profile->ranged;
@@ -1556,6 +1905,16 @@ static void apply_enemy_impact(land_state *game)
     hit = spatial_hit && game->enemy_attack_hits_landed > 0;
     game->enemy_attack_hit = hit;
     if (!hit) {
+        if (!spatial_hit) {
+            game->events |= LAND_EVENT_DODGE;
+            game->session_dodges++;
+            game->event_x = game->player_x;
+            game->event_y = game->player_y - 70.0f;
+            if (game->trial_phase == LAND_TRIAL_FIGHT) {
+                game->trial_score += 50;
+                game->event_points = 50;
+            }
+        }
         if (!spatial_hit)
             (void)snprintf(message, sizeof message,
                            "%s commits, but the telegraphed attack misses.",
@@ -1574,7 +1933,22 @@ static void apply_enemy_impact(land_state *game)
     game->player_hp -= game->enemy_attack_damage;
     if (game->player_hp < 0) game->player_hp = 0;
     game->player_hit_ticks = 10;
+    game->combo = 0;
+    game->events |= LAND_EVENT_PLAYER_HURT;
+    game->event_damage = game->enemy_attack_damage;
+    game->event_x = game->player_x;
+    game->event_y = game->player_y - 60.0f;
+    if (game->trial_phase == LAND_TRIAL_FIGHT) {
+        game->trial_hits_taken++;
+        game->trial_round_hits_taken++;
+    }
     if (game->player_hp == 0) {
+        game->events |= LAND_EVENT_PLAYER_KO;
+        if (game->trial_phase == LAND_TRIAL_FIGHT) {
+            game->trial_phase = LAND_TRIAL_FAILED;
+            game->trial_medal = LAND_MEDAL_NONE;
+            game->events |= LAND_EVENT_TRIAL_FAIL;
+        }
         game->training_losses++;
         game->player_recovery_ticks = LAND_PLAYER_RECOVERY_TICKS;
         game->aiming = false;
@@ -1614,6 +1988,10 @@ static void apply_enemy_impact(land_state *game)
 static void recover_training_player(land_state *game)
 {
     if (!game) return;
+    if (game->trial_phase == LAND_TRIAL_FAILED) {
+        game->trial_phase = LAND_TRIAL_OFF;
+        game->champion = false;
+    }
     set_player_profile(game, true);
     reset_player_resources(game);
     game->player_x = 42.0f;
@@ -1637,6 +2015,57 @@ static void recover_training_player(land_state *game)
     game->enemy_moving = false;
     clear_enemy_action(game);
     set_toast(game, "Training reset. Read the warning marker and move before impact.");
+    if (game->champion || game->enemy_max_hp != game->enemy_hp) {
+        game->champion = false;
+        spawn_training_enemy(game);
+    }
+}
+
+bool land_game_start_trial(land_state *game)
+{
+    if (!game || game->mode != LAND_MODE_ROOM ||
+        game->location != LAND_LOCATION_TRAINING ||
+        game->player_recovery_ticks > 0 || game->player_hp <= 0 ||
+        game->trial_phase != LAND_TRIAL_OFF)
+        return false;
+    game->trial_phase = LAND_TRIAL_COUNTDOWN;
+    game->trial_phase_ticks = LAND_TRIAL_COUNTDOWN_TICKS;
+    game->trial_round = 0;
+    game->trial_ticks = 0;
+    game->trial_score = 0;
+    game->trial_hits_taken = 0;
+    game->trial_round_hits_taken = 0;
+    game->trial_bonus_time = 0;
+    game->trial_bonus_flawless = 0;
+    game->trial_medal = LAND_MEDAL_NONE;
+    game->combo = 0;
+    game->ranged_streak = 0;
+    game->aiming = false;
+    game->player_x = 42.0f;
+    game->player_y = 226.0f;
+    game->facing = LAND_FACING_RIGHT;
+    game->attack_facing = LAND_FACING_RIGHT;
+    game->player_moving = false;
+    clear_attack(game);
+    reset_player_resources(game);
+    spawn_training_enemy(game);
+    game->events |= LAND_EVENT_TRIAL_START | LAND_EVENT_COUNTDOWN;
+    set_toast(game, "RANGE TRIAL: five opponents. The last is a champion.");
+    return true;
+}
+
+void land_game_end_trial(land_state *game)
+{
+    if (!game || game->trial_phase == LAND_TRIAL_OFF) return;
+    game->trial_phase = LAND_TRIAL_OFF;
+    game->trial_phase_ticks = 0;
+    game->champion = false;
+    if (game->location != LAND_LOCATION_TRAINING) return;
+    if (game->player_recovery_ticks > 0) return;
+    clear_attack(game);
+    reset_player_resources(game);
+    spawn_training_enemy(game);
+    set_toast(game, "Free practice. Press Enter to take the Range Trial again.");
 }
 
 static void update_training_enemy(land_state *game, float seconds)
@@ -1644,7 +2073,9 @@ static void update_training_enemy(land_state *game, float seconds)
     const enemy_profile *profile;
     float movement;
     if (!game || game->location != LAND_LOCATION_TRAINING ||
-        !enemy_available(game) || game->player_recovery_ticks > 0)
+        !enemy_available(game) || game->player_recovery_ticks > 0 ||
+        game->trial_phase == LAND_TRIAL_COUNTDOWN ||
+        game->trial_phase == LAND_TRIAL_CLEARED)
         return;
     profile = enemy_profile_for(game->cast, game->enemy_kind);
     if (!profile) return;
@@ -1702,7 +2133,9 @@ static void update_training_enemy(land_state *game, float seconds)
             bool charged = game->enemy_action == LAND_ENEMY_ACTION_CHARGE;
             clear_enemy_action(game);
             game->enemy_attack_cooldown_ticks =
-                charged ? 36 : enemy_recovery_ticks(game, profile);
+                charged ? 36 :
+                difficulty_recovery(game,
+                                    enemy_recovery_ticks(game, profile));
         }
         return;
     }
@@ -1765,7 +2198,8 @@ void land_game_update(land_state *game, int move_x, int move_y, float seconds)
                 game->facing = dy < 0.0f ?
                     LAND_FACING_UP : LAND_FACING_DOWN;
             game->attack_facing = game->facing;
-        } else if (game->attack_ticks > 0) {
+        } else if (game->attack_ticks > 0 ||
+                   game->trial_phase == LAND_TRIAL_COUNTDOWN) {
             game->player_moving = false;
         } else if (move_x < 0) {
             game->facing = LAND_FACING_LEFT;
@@ -1838,7 +2272,33 @@ void land_game_update(land_state *game, int move_x, int move_y, float seconds)
             game->enemy_respawn_ticks--;
             if (game->enemy_respawn_ticks == 0) {
                 spawn_training_enemy(game);
-                set_toast(game, "New source-game target ready.");
+                if (land_trial_active(game)) {
+                    char message[96];
+                    (void)snprintf(message, sizeof message,
+                                   "ROUND %d: %s%s", game->trial_round + 1,
+                                   game->champion ? "CHAMPION " : "",
+                                   land_enemy_name(game));
+                    set_toast(game, message);
+                } else {
+                    set_toast(game, "New source-game target ready.");
+                }
+            }
+        }
+        if (game->location == LAND_LOCATION_TRAINING) {
+            if (game->trial_phase == LAND_TRIAL_COUNTDOWN) {
+                game->trial_phase_ticks--;
+                if (game->trial_phase_ticks <= 0) {
+                    game->trial_phase = LAND_TRIAL_FIGHT;
+                    game->trial_phase_ticks = 0;
+                    game->events |= LAND_EVENT_GO;
+                } else if (game->trial_phase_ticks % LAND_SIMULATION_HZ == 0) {
+                    game->events |= LAND_EVENT_COUNTDOWN;
+                }
+            } else if (game->trial_phase == LAND_TRIAL_FIGHT &&
+                       enemy_available(game)) {
+                game->trial_ticks++;
+            } else if (game->trial_phase == LAND_TRIAL_CLEARED) {
+                game->trial_phase_ticks++;
             }
         }
         update_training_enemy(game, seconds);
@@ -1873,6 +2333,8 @@ bool land_game_interact(land_state *game)
     if (game->mode == LAND_MODE_ROOM) {
         int actor = land_nearest_actor(game);
         if (game->location == LAND_LOCATION_TRAINING) {
+            if (!land_trial_active(game) && land_game_start_trial(game))
+                return true;
             set_toast(game,
                 ranged_cast(game->cast) ?
                 "Press X for aim mode, move the reticle, then press Z." :
@@ -1912,7 +2374,12 @@ bool land_game_interact(land_state *game)
     game->dialogue_age = 0;
     if (game->dialogue_beat >= script->count) {
         uint32_t bit = UINT32_C(1) << (unsigned int)game->conversation_actor;
+        int index = game->conversation_actor - LAND_ACTOR_ALLY_1;
+        if (script == &TRIAL_CONVERSATIONS[game->cast][index])
+            game->trial_talked_mask |= bit;
         game->talked_mask |= bit;
+        game->events |= LAND_EVENT_TALK_DONE;
+        game->event_actor = game->conversation_actor;
         game->mode = LAND_MODE_ROOM;
         game->conversation_actor = -1;
         game->dialogue_beat = 0;
@@ -2103,6 +2570,18 @@ bool land_game_validate(const land_state *game, char *error, size_t error_size)
         message = "social room has a training target";
     else if (game->mode == LAND_MODE_DIALOGUE && !current_beat(game))
         message = "dialogue cursor is invalid";
+    else if (game->difficulty < LAND_DIFFICULTY_EASY ||
+             game->difficulty >= LAND_DIFFICULTY_COUNT ||
+             game->trial_phase < LAND_TRIAL_OFF ||
+             game->trial_phase > LAND_TRIAL_FAILED ||
+             (game->trial_phase != LAND_TRIAL_OFF &&
+              game->location != LAND_LOCATION_TRAINING) ||
+             game->trial_round < 0 ||
+             game->trial_round > LAND_TRIAL_ROUNDS ||
+             game->trial_score < 0 || game->trial_ticks < 0 ||
+             game->trial_hits_taken < 0 || game->combo < 0 ||
+             game->best_combo < game->combo)
+        message = "trial state is invalid";
     if (message && error && error_size > 0u)
         (void)snprintf(error, error_size, "%s", message);
     return message == NULL;
