@@ -1026,10 +1026,22 @@ static int graphics_test(void)
             return EXIT_FAILURE;
         }
     }
+    if (!land_graphics_image(&graphics, LAND_GRAPHIC_TITLE, &image) ||
+        image.width != 960 || image.height != 540 ||
+        !land_graphics_image(&graphics, LAND_GRAPHIC_EMBLEM, &image) ||
+        image.width != 192 ||
+        !land_graphics_cell(&graphics, LAND_GRAPHIC_MEDALS, 3, 0, &image) ||
+        image.width != 64 || image.height != 64 ||
+        !land_graphics_cell(&graphics, LAND_GRAPHIC_STAMPS, 11, 0, &image) ||
+        image.width != 64 || image.height != 64) {
+        (void)fprintf(stderr, "FAIL land art: title, emblem, medals, stamps\n");
+        land_graphics_shutdown(&graphics);
+        return EXIT_FAILURE;
+    }
     land_graphics_shutdown(&graphics);
     (void)printf(
         "PASS graphics resources=%zu backgrounds=8 cast-atlases=13 "
-        "runtime-motion=validated\n", loaded);
+        "land-art=4 runtime-motion=validated\n", loaded);
     return EXIT_SUCCESS;
 }
 

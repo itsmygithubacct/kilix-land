@@ -295,6 +295,62 @@
         "cell_width": 222,
         "cell_height": 222
       }
+    },
+    {
+      "id": "land-title",
+      "path": "assets/graphics/land/title.png",
+      "sha256": "b90408a8154d75baafa3cc5c8afeb0a2420e5eaa66fd81d26ce6e6743e5d5124",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 960,
+        "height": 540,
+        "cell_width": 960,
+        "cell_height": 540
+      }
+    },
+    {
+      "id": "land-emblem",
+      "path": "assets/graphics/land/emblem.png",
+      "sha256": "4683da0ea7b36e76b92ef3f7fc8eeaa183c308df67c5b21852234d8c6436fb51",
+      "alpha_required": true,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 192,
+        "height": 192,
+        "cell_width": 192,
+        "cell_height": 192
+      }
+    },
+    {
+      "id": "land-medals",
+      "path": "assets/graphics/land/medals.png",
+      "sha256": "db6977a799bea0b6cb7b8fa7475bd2cf06ade3565ed69f519b3c2248734b52a8",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 1,
+        "width": 256,
+        "height": 64,
+        "cell_width": 64,
+        "cell_height": 64
+      }
+    },
+    {
+      "id": "land-stamps",
+      "path": "assets/graphics/land/stamps.png",
+      "sha256": "3b56c81499ea5487702bd643bd8048f0e614bcf5e7442234eab563668f4a4db9",
+      "alpha_required": true,
+      "grid": {
+        "columns": 12,
+        "rows": 1,
+        "width": 768,
+        "height": 64,
+        "cell_width": 64,
+        "cell_height": 64
+      }
     }
   ],
   "bitmaps": []

@@ -18,7 +18,7 @@
 #define LAND_LEGEND_AIM_SPEED 180.0f
 #define LAND_ACTOR_COUNT 4
 #define LAND_CAST_COUNT 4
-#define LAND_GRAPHICS_COUNT 21
+#define LAND_GRAPHICS_COUNT 25
 #define LAND_AUDIO_EVENT_COUNT 14
 #define LAND_AUDIO_SOURCE_CUE_COUNT 49
 #define LAND_AUDIO_PLANT_CUE_COUNT 17
@@ -148,7 +148,12 @@ typedef enum land_graphic {
     LAND_GRAPHIC_LEGEND_ENEMIES = 17,
     LAND_GRAPHIC_CHUM_ENEMIES = 18,
     LAND_GRAPHIC_FANTASY_ENEMIES = 19,
-    LAND_GRAPHIC_PLEB_ENEMIES = 20
+    LAND_GRAPHIC_PLEB_ENEMIES = 20,
+    /* Land's own art: title plaza, emblem, medal and stamp strips. */
+    LAND_GRAPHIC_TITLE = 21,
+    LAND_GRAPHIC_EMBLEM = 22,
+    LAND_GRAPHIC_MEDALS = 23,
+    LAND_GRAPHIC_STAMPS = 24
 } land_graphic;
 
 typedef enum land_attack {
