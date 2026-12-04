@@ -154,13 +154,20 @@ void land_conservatory_enter(land_conservatory *conservatory,
     conservatory->last_advance_wall_s = now.wall_s;
     if (report.entry_count > 0u || report.abandoned)
         pg_ui_goto(&conservatory->plant.ui, (uint8_t)PG_SCREEN_AWAY);
-    else if (first)
-        pg_ui_goto(&conservatory->plant.ui,
-                   pg_ui_entry_screen(
-                       &conservatory->plant,
-                       conservatory->store_ready ?
-                       pg_store_last_status(&conservatory->store) :
-                       (uint8_t)PG_STORE_UNAVAILABLE));
+    else if (first) {
+        uint8_t screen = pg_ui_entry_screen(
+            &conservatory->plant,
+            conservatory->store_ready ?
+            pg_store_last_status(&conservatory->store) :
+            (uint8_t)PG_STORE_UNAVAILABLE);
+        /* The standalone game opens its species chooser on a first run.
+         * This room is the one plant already seeded, and Escape leaves
+         * from that plant. A chooser with no plant is left as it is. */
+        if (screen == (uint8_t)PG_SCREEN_CHOOSER &&
+            conservatory->plant.plant_count > 0u)
+            screen = (uint8_t)PG_SCREEN_PLANT;
+        pg_ui_goto(&conservatory->plant.ui, screen);
+    }
 }
 
 static bool key_letter(const kittykb_event *event, char lower)

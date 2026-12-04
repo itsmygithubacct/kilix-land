@@ -15,6 +15,13 @@
 
 ### Changed
 
+- The conservatory follows pleb-plant-grower's current main. A first visit
+  still opens on the seeded plant, so Escape leaves the room; the species
+  chooser belongs to the standalone game. Land and the plant share one
+  kilix-game-sdk commit.
+- Source parity follows the source games' published mains again. Legend and
+  Pleb Bound had published new cue bytes; the copied waves and the parity
+  header match those commits. Combat constants are unchanged.
 - Land's own sounds are balanced against the source games' cues. Menu
   select, back and move are 3-6 dB louder (they sat well under the source
   confirm sounds), the countdown and combo chimes 4-5 dB louder, and the
