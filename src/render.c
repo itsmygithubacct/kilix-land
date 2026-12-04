@@ -1684,9 +1684,11 @@ static void draw_conservatory_keys(ki_td_soft_renderer *renderer,
         "ARROWS  MOVE", "ENTER  CHOOSE", "ESC  CLOSE / LEAVE", "Q  QUIT"
     };
     size_t index;
-    ki_td_soft_fill_rect(renderer, view, 16.0f, 18.0f, 448.0f, 216.0f,
-                         UINT32_C(0x070b14), 0.90f);
-    ki_td_soft_fill_rect(renderer, view, 16.0f, 18.0f, 3.0f, 216.0f,
+    /* Opaque and inset to the footer: the plant's own help copy sits
+     * underneath, and a smaller translucent card left both texts readable. */
+    ki_td_soft_fill_rect(renderer, view, 4.0f, 4.0f, 472.0f, 232.0f,
+                         UINT32_C(0x070b14), 1.0f);
+    ki_td_soft_fill_rect(renderer, view, 4.0f, 4.0f, 3.0f, 232.0f,
                          COLOR_GOLD, 1.0f);
     text_at(canvas, view, 28.0f, 22.0f, "CONSERVATORY KEYS", COLOR_GOLD);
     for (index = 0u; index < sizeof CARE / sizeof CARE[0]; ++index)
@@ -1724,9 +1726,12 @@ bool land_render_conservatory_chrome(ki_td_soft_renderer *renderer,
         strip = "W WATER  M MIST  F FEED  C SOIL  H KEYS  ESC LEAVE";
         break;
     }
-    ki_td_soft_fill_rect(renderer, &view, 8.0f, 242.0f,
-                         23.0f + 8.0f * (float)strlen(strip), 21.0f,
-                         UINT32_C(0x070b14), 0.84f);
+    /* The plant draws its own toolbar on this same band (y 239..268).
+     * Land names the host bindings, so the band is covered outright. */
+    ki_td_soft_fill_rect(renderer, &view, 0.0f, 236.0f,
+                         (float)LAND_LOGICAL_WIDTH,
+                         (float)LAND_LOGICAL_HEIGHT - 236.0f,
+                         UINT32_C(0x070b14), 1.0f);
     ki_td_soft_fill_rect(renderer, &view, 8.0f, 242.0f, 3.0f, 21.0f,
                          COLOR_GOLD, 1.0f);
     text_at(canvas, &view, 17.0f, 244.0f, strip, COLOR_MUTED);

@@ -20,11 +20,11 @@ touches them. See [`../PROVENANCE.md`](../PROVENANCE.md).
 
 Their levels are set against the source cues they play beside, measured as
 the loudest 100 ms of each cue after its gain in `src/audio.c`: menu move
-about -21 dBFS, menu select and back -14 and -15 (the source confirm sounds
-sit at -15 to -12), and the stamp, fanfare, countdown, go and combo cues
--14 to -12 (source combat cues run -15 to -6). The three loops play at one
-loudness, -24.5 dBFS RMS. `./kilix-land --audio-test` fails if any of them
-leaves its band.
+about -21 dBFS, menu select and back -14 and -15 (three casts' confirm cues
+sit around -16 to -12; Pleb Bound's confirm is about -22), and the stamp,
+fanfare, countdown, go and combo cues -14 to -12 (source combat cues span
+about -19 to -7). The three loops play at one loudness, -24.5 dBFS RMS.
+`./kilix-land --audio-test` fails if any of them leaves its band.
 
 `python3 tools/gen_land_audio.py` rewrites all eleven files, byte for byte
 the same each run, in about ten seconds of CPU time (wall time is longer on

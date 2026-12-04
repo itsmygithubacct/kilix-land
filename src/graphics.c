@@ -23,7 +23,9 @@ static const graphic_spec GRAPHIC_SPECS[LAND_GRAPHICS_COUNT] = {
     {"fantasy-room", 960u, 540u, 1u, 1u},
     {"pleb-bound-room", 960u, 540u, 1u, 1u},
     {"legend-player", 1024u, 512u, 16u, 8u},
-    {"legend-npcs", 256u, 256u, 4u, 4u},
+    /* The ally sheet grew from 4 rows to 16. Cells stayed 64x64, and row 0
+     * is still the four allies Land draws. */
+    {"legend-npcs", 256u, 1024u, 4u, 16u},
     {"legend-portraits", 384u, 288u, 4u, 3u},
     {"chumrunner-characters", 1776u, 888u, 8u, 4u},
     {"chumrunner-portraits", 1776u, 888u, 4u, 2u},
@@ -35,7 +37,8 @@ static const graphic_spec GRAPHIC_SPECS[LAND_GRAPHICS_COUNT] = {
     {"chumrunner-training", 320u, 180u, 1u, 1u},
     {"fantasy-training", 256u, 152u, 1u, 1u},
     {"pleb-bound-training", 320u, 180u, 1u, 1u},
-    {"legend-enemies", 384u, 256u, 6u, 4u},
+    /* 28 creature rows, still 64x64. Land rolls the first 18. */
+    {"legend-enemies", 384u, 1792u, 6u, 28u},
     {"chumrunner-enemies", 1776u, 888u, 8u, 4u},
     /* 15 columns are five banks of three poses (idle, action,
      * hurt-or-defeated) and 25 rows are enemy types; Land uses bank 1,

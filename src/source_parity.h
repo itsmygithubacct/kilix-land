@@ -3,12 +3,12 @@
  * (origin/main), never from its checked-out branch or working tree, so an
  * in-flight art or balance pass in another repository cannot reach Kilix Land
  * until that repository publishes it.
- * Source content digest: 12ab1e6fc7b9e081da0df4560e71dd1559ad88ac3e09fc7a30855d9632cb288d
+ * Source content digest: b059c8f4b4a085c963142f875a9ee95a06d0a159120cb31018b0c2315d9f8bc7
  */
 #ifndef KILIX_LAND_SOURCE_PARITY_H
 #define KILIX_LAND_SOURCE_PARITY_H
 
-#define LAND_PARITY_LEGEND_SOURCE_COMMIT "62308621db94"
+#define LAND_PARITY_LEGEND_SOURCE_COMMIT "d5475d340d55"
 #define LAND_PARITY_CHUM_SOURCE_COMMIT "9f28d69295c2"
 #define LAND_PARITY_FANTASY_SOURCE_COMMIT "079cf534a3d1"
 #define LAND_PARITY_PLEB_SOURCE_COMMIT "9cfdbbfbbd46"

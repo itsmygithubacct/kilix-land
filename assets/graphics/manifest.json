@@ -61,7 +61,7 @@
     {
       "id": "legend-player",
       "path": "assets/graphics/casts/legend-player.png",
-      "sha256": "065f71f24064e34abca7d0827abb8f78a5390f5fc1729cfbe6c4d680ea840515",
+      "sha256": "08e0de35029dd4dceabf76888eeec23f1e46eddaec5a29c9d2a2a4a59cb6025b",
       "alpha_required": true,
       "grid": {
         "columns": 16,
@@ -75,13 +75,13 @@
     {
       "id": "legend-npcs",
       "path": "assets/graphics/casts/legend-npcs.png",
-      "sha256": "a320ed306b2b3ac367a08af1b1385cde6050b5ad848c7f62872fcd0625571f4a",
+      "sha256": "7418dbdad7e81b22dd132a47b669fbe1ce30899790732dcfcaf8215c253a505e",
       "alpha_required": true,
       "grid": {
         "columns": 4,
-        "rows": 4,
+        "rows": 16,
         "width": 256,
-        "height": 256,
+        "height": 1024,
         "cell_width": 64,
         "cell_height": 64
       }
@@ -243,13 +243,13 @@
     {
       "id": "legend-enemies",
       "path": "assets/graphics/casts/legend-enemies.png",
-      "sha256": "aa23508d3676dc7aa195ccfab0085cd33016a00f9caa9f770034ff72e22a351d",
+      "sha256": "dff64bd7598652b62fb230b0a29127ceb53cb1afaad4ea7e68b53a309f595954",
       "alpha_required": true,
       "grid": {
         "columns": 6,
-        "rows": 4,
+        "rows": 28,
         "width": 384,
-        "height": 256,
+        "height": 1792,
         "cell_width": 64,
         "cell_height": 64
       }

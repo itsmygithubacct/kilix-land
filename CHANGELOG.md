@@ -15,6 +15,14 @@
 
 ### Changed
 
+- The conservatory covers the embedded plant's toolbar and help copy.
+  Both were drawing at once, so the plant's hint line showed through
+  Land's strip and the key card.
+- Source parity follows Legend of Kilix's published main again, including
+  the ally and enemy sheets that grew by extra rows of the same 64×64 cells
+  (4×16 allies, 6×28 enemies). Land still draws the original ally row and
+  the first 18 enemies. The thirteen legend cues match that main. Combat
+  constants are unchanged, and Land's own cue gains are unchanged.
 - The conservatory follows pleb-plant-grower's current main. A first visit
   still opens on the seeded plant, so Escape leaves the room; the species
   chooser belongs to the standalone game. Land and the plant share one

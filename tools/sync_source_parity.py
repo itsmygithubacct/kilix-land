@@ -24,6 +24,15 @@ ROOT = Path(__file__).resolve().parents[1]
 # the last fetch; nothing here touches the network.
 SOURCE_REF = "refs/remotes/origin/main"
 
+# A taller published sheet can be extra rows of the same cell, or a larger
+# cell on the old row count, and both divide the image evenly. Legend's
+# atlas index is what says which. Without it, a sync would keep the old
+# row count and stretch every cell.
+LEGEND_SHEET_INDEX = {
+    "legend-npcs": "npcs",
+    "legend-enemies": "enemies",
+}
+
 
 def repository_root(path: Path) -> Path:
     for candidate in (path, *path.parents):
@@ -87,6 +96,20 @@ def record(records: list[dict[str, Any]], key: str, value: str) -> dict[str, Any
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def legend_sheet_grid(games_root: Path, asset_id: str) -> dict[str, int] | None:
+    key = LEGEND_SHEET_INDEX.get(asset_id)
+    if key is None:
+        return None
+    path = games_root / "legend-of-kilix/assets/graphics/atlases/index.json"
+    atlas = load_committed_json(path)["atlases"][key]
+    return {
+        "columns": int(atlas["columns"]),
+        "rows": int(atlas["rows"]),
+        "cell_width": int(atlas["cell_width"]),
+        "cell_height": int(atlas["cell_height"]),
+    }
 
 
 def png_dimensions(data: bytes) -> tuple[int, int]:
@@ -673,6 +696,30 @@ def synchronize(games_root: Path, write: bool) -> list[str]:
         grid = entry.get("grid")
         if not isinstance(grid, dict):
             errors.append(f"manifest grid is missing for {asset_id}")
+            continue
+        published = legend_sheet_grid(games_root, asset_id)
+        if published is not None:
+            expected_grid = {
+                "columns": published["columns"],
+                "rows": published["rows"],
+                "width": width,
+                "height": height,
+                "cell_width": published["cell_width"],
+                "cell_height": published["cell_height"],
+            }
+            if (expected_grid["columns"] * expected_grid["cell_width"] != width
+                    or expected_grid["rows"] * expected_grid["cell_height"]
+                    != height):
+                errors.append(
+                    f"published sheet grid does not match the image for "
+                    f"{asset_id}")
+                continue
+            if grid != expected_grid:
+                if write:
+                    entry["grid"] = expected_grid
+                    manifest_changed = True
+                else:
+                    errors.append(f"manifest grid is stale for {asset_id}")
             continue
         columns = grid.get("columns")
         rows = grid.get("rows")

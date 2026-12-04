@@ -497,8 +497,8 @@ void land_render_text(ki_td_soft_renderer *renderer, const ki_td_view *view,
 int land_render_text_width(const ki_td_view *view, const char *text,
                            int size);
 
-/* What Land's strip says over the conservatory. The plant draws its own
- * screens but not its keys: the bindings are the host's, so Land names them. */
+/* What Land's strip says over the conservatory. The plant draws a toolbar
+ * of its own; Land covers that band and names the host bindings instead. */
 typedef enum land_conservatory_hint {
     LAND_CONSERVATORY_HINT_PLANT = 0,  /* the plant itself */
     LAND_CONSERVATORY_HINT_PANEL,      /* calendar, journal or away report */

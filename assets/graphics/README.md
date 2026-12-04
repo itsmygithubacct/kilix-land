@@ -39,8 +39,8 @@ runtime character and portrait atlases:
 
 | Runtime file | Source | SHA-256 | Grid |
 | --- | --- | --- | --- |
-| `casts/legend-player.png` | Legend of Kilix `atlases/player.png` | `065f71f24064…` | 16×8 at 64×64 |
-| `casts/legend-npcs.png` | Legend of Kilix `atlases/npcs.png` | `a320ed306b2b…` | 4×4 at 64×64 |
+| `casts/legend-player.png` | Legend of Kilix `atlases/player.png` | `08e0de35029d…` | 16×8 at 64×64 |
+| `casts/legend-npcs.png` | Legend of Kilix `atlases/npcs.png` | `7418dbdad7e8…` | 4×16 at 64×64 |
 | `casts/legend-portraits.png` | Legend of Kilix `portraits/dialogue-portraits.png` | `d012051efcfb…` | 4×3 at 96×96 |
 | `casts/chumrunner-characters.png` | Chumrunner `atlases/characters.png` | `439e1d9acf45…` | 8×4 at 222×222 |
 | `casts/chumrunner-portraits.png` | Chumrunner `atlases/portraits.png` | `3e2791b32227…` | 4×2 at 444×444 |
@@ -63,12 +63,13 @@ game. No generated substitute is used for the range or its opponent.
 
 | Runtime enemy atlas | Source | SHA-256 | Grid |
 | --- | --- | --- | --- |
-| `casts/legend-enemies.png` | Legend of Kilix `atlases/enemies.png` | `aa23508d3676…` | 6×4 at 64×64 |
+| `casts/legend-enemies.png` | Legend of Kilix `atlases/enemies.png` | `dff64bd75986…` | 6×28 at 64×64 |
 | `casts/chumrunner-enemies.png` | Chumrunner `atlases/enemies.png` | `9e1c0b277fc2…` | 8×4 at 222×222 |
 | `casts/fantasy-enemies.png` | Kilix Fantasy `atlases/enemies.png` | `acfa13b13f6f…` | 15×25 at 96×112 |
 | `casts/pleb-bound-enemies.png` | Pleb Bound `atlases/enemies.png` | `f0ae76f453ea…` | 4×8 at 222×222 |
 
-Kilix Land selects only each game's ordinary enemy rows: 18 Legend creatures,
+Kilix Land selects only each game's ordinary enemy rows: 18 Legend creatures
+(the first 18 cells of the 6×28 sheet),
 six Chumrunner archetypes, five Kilix Fantasy field enemies, or seven Pleb
 Bound opponents. Boss-only cells remain in the copied atlases but are not
 rolled by the training room.
