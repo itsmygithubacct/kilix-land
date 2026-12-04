@@ -8,9 +8,11 @@ format pcm-mixer accepts: 44.1 kHz, mono, 16-bit PCM.
 
     python3 tools/gen_land_audio.py [OUTPUT_DIR]
 
-The default output directory is assets/audio/land.
+The default output directory is assets/audio/land. A full run takes about
+ten seconds of CPU time (repeated notes are synthesized once and reused).
 """
 
+import functools
 import math
 import random
 import struct
@@ -52,22 +54,33 @@ class Track:
         self.wrap = wrap
 
     def add(self, start, samples, gain=1.0):
+        # Slices of the float32 buffer: each element is read as a double,
+        # gets value * gain added and is stored back as float32 -- exactly
+        # what an element-by-element += does, at a fraction of the cost.
         begin = int(round(start * RATE))
         length = self.length
         data = self.data
-        for offset, value in enumerate(samples):
+        offset = 0
+        count = len(samples)
+        while offset < count:
             index = begin + offset
             if index >= length:
                 if not self.wrap:
                     break
                 index %= length
-            data[index] += value * gain
+            span = min(count - offset, length - index)
+            data[index:index + span] = array("f", [
+                a + v * gain for a, v in
+                zip(data[index:index + span], samples[offset:offset + span])])
+            offset += span
 
     def write(self, path, peak=0.82):
-        top = max(1e-9, max(abs(v) for v in self.data))
+        data = self.data
+        top = max(1e-9, max(data), -min(data))
         scale = peak / top
-        frames = array("h", (int(max(-1.0, min(1.0, v * scale)) * 32767)
-                             for v in self.data))
+        frames = array("h", [int((1.0 if x > 1.0 else
+                                  -1.0 if x < -1.0 else x) * 32767)
+                             for x in [v * scale for v in data]])
         if sys.byteorder != "little":
             frames.byteswap()
         with wave.open(str(path), "wb") as handle:
@@ -97,43 +110,60 @@ def envelope(count, attack, decay, sustain, release):
     return out
 
 
+@functools.lru_cache(maxsize=None)
 def tone(freq, seconds, shape="sine", attack=0.005, decay=0.1,
          sustain=0.6, release=0.05, vibrato=0.0, bend=0.0, bright=1.0):
-    """One voice. bend is semitones of glide across the note."""
+    """One voice. bend is semitones of glide across the note.
+
+    A pure function of its arguments, so it is memoised: the loops repeat
+    the same notes bar after bar. The result is a tuple, never mutated.
+    The arithmetic is the original per-sample loop's, operation for
+    operation, so the output bytes do not change."""
     count = max(1, int(seconds * RATE))
     env = envelope(count, attack, decay, sustain, release)
+    sin = math.sin
+    exp = math.exp
+    floor = math.floor
     phase = 0.0
     out = []
+    append = out.append
+    if shape == "square":
+        harmonics = [k for k in (1, 3, 5, 7) if k == 1 or bright >= k / 7.0]
+    elif shape == "saw":
+        harmonics = [k for k in range(1, 7) if k <= 1 + 5 * bright]
+    elif shape not in ("sine", "tri", "bell", "pluck"):
+        raise ValueError(shape)
+    # Without glide or vibrato the step is constant: freq * 2**0 is freq.
+    step = freq / RATE if not bend and not vibrato else None
     for i in range(count):
         t = i / RATE
-        f = freq * 2.0 ** (bend * (i / count) / 12.0)
-        if vibrato:
-            f *= 1.0 + vibrato * math.sin(TAU * 5.2 * t)
-        phase += f / RATE
-        p = phase - math.floor(phase)
+        if step is None:
+            f = freq * 2.0 ** (bend * (i / count) / 12.0)
+            if vibrato:
+                f *= 1.0 + vibrato * sin(TAU * 5.2 * t)
+            phase += f / RATE
+        else:
+            phase += step
+        p = phase - floor(phase)
         if shape == "sine":
-            v = math.sin(TAU * p)
+            v = sin(TAU * p)
         elif shape == "tri":
             v = 4.0 * abs(p - 0.5) - 1.0
         elif shape == "square":
             # A softened square: a few odd harmonics.
-            v = sum(math.sin(TAU * p * k) / k for k in (1, 3, 5, 7)
-                    if k == 1 or bright >= k / 7.0) * 0.9
+            v = sum([sin(TAU * p * k) / k for k in harmonics]) * 0.9
         elif shape == "saw":
-            v = sum(math.sin(TAU * p * k) / k for k in range(1, 7)
-                    if k <= 1 + 5 * bright) * 0.6
+            v = sum([sin(TAU * p * k) / k for k in harmonics]) * 0.6
         elif shape == "bell":
-            v = (math.sin(TAU * p) + 0.45 * math.sin(TAU * p * 2.76) *
-                 math.exp(-6.0 * t) + 0.25 * math.sin(TAU * p * 5.4) *
-                 math.exp(-11.0 * t))
-        elif shape == "pluck":
-            v = (math.sin(TAU * p) + 0.5 * math.sin(TAU * 2 * p) *
-                 math.exp(-9.0 * t) + 0.25 * math.sin(TAU * 3 * p) *
-                 math.exp(-14.0 * t))
+            v = (sin(TAU * p) + 0.45 * sin(TAU * p * 2.76) *
+                 exp(-6.0 * t) + 0.25 * sin(TAU * p * 5.4) *
+                 exp(-11.0 * t))
         else:
-            raise ValueError(shape)
-        out.append(v * env[i])
-    return out
+            v = (sin(TAU * p) + 0.5 * sin(TAU * 2 * p) *
+                 exp(-9.0 * t) + 0.25 * sin(TAU * 3 * p) *
+                 exp(-14.0 * t))
+        append(v * env[i])
+    return tuple(out)
 
 
 def noise(seconds, rng, decay=30.0, color=0.0):

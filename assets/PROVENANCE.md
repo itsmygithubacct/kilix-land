@@ -54,7 +54,8 @@ synthesized from oscillators, noise and envelopes by
 [`tools/gen_land_audio.py`](../tools/gen_land_audio.py), with fixed seeds and
 original chord progressions and melodies written for Land. No samples,
 recordings or existing compositions were used. Running the script again
-reproduces the files byte for byte (it takes a few minutes in pure Python).
+reproduces the files byte for byte (about ten seconds of CPU time, standard
+library only).
 
 | File | SHA-256 |
 | --- | --- |

@@ -17,3 +17,7 @@ chime, the trial fanfare, countdown, go and combo — plus three music loops
 for the title, the crew rooms and the Range Trial. They are synthesized by
 `tools/gen_land_audio.py`, not copied from any game, and parity sync never
 touches them. See [`../PROVENANCE.md`](../PROVENANCE.md).
+
+`python3 tools/gen_land_audio.py` rewrites all eleven files, byte for byte
+the same each run, in about ten seconds of CPU time (wall time is longer on
+a busy machine). It needs only the Python 3 standard library.
