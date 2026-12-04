@@ -1,6 +1,6 @@
 # Kilix Land casts and source-game combat
 
-How each cast is animated and how training-range combat follows the source games, including how that parity is kept. Moved from the [README](../README.md); the text is unchanged.
+How each cast is animated and how training-range combat follows the source games, including how that parity is kept. Moved from the [README](../README.md) and kept in step with it.
 
 ## Cast behavior
 
@@ -8,9 +8,10 @@ How each cast is animated and how training-range combat follows the source games
 
 Each cast has its own research-grounded background, room title, names, colors,
 portraits, and six conversation paths (a first and repeat exchange for each of
-three allies), for 24 scripted exchanges across the four casts. Switching
-casts changes the complete scene and resets conversation history so the new
-crew starts fresh.
+three allies), for 24 first and repeat exchanges across the four casts, plus
+one exchange per ally that opens only after the crew clears its trial (36 in
+all). Switching casts changes the complete scene, and each crew remembers,
+across sessions, which of its stories you have already heard.
 
 Kilix uses Legend of Kilix's byte-identical 16×8 player atlas, exact direction
 rows, and native 64×64 draw size. Because its authored walk cells all hold one

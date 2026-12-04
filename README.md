@@ -62,8 +62,8 @@ houseplant that keeps growing while you are away.
 ## What it does
 
 - Puts a protagonist and three allies from one of four Kilix game casts in a
-  cast-specific room, with portrait cards and typewriter dialogue (24 scripted
-  exchanges in all).
+  cast-specific room, with portrait cards and typewriter dialogue (36 scripted
+  exchanges in all: 24 first and repeat exchanges and 12 after-trial ones).
 - Opens each cast's training range with a real backdrop, a random non-boss
   enemy from that game, and the protagonist's source-game standard attack.
 - Hosts a living pleb-plant-grower houseplant in a conservatory that keeps
@@ -89,6 +89,16 @@ In an existing checkout without submodules, run
 the project root if you launch the executable from another directory.
 `./kilix-land --version` prints the version; any unknown flag prints the
 list of test and render flags.
+
+| Command | What it does |
+| --- | --- |
+| `kilix games play kilix-land` | install from the catalog if needed, then play |
+| `./kilix-land` | run a local build |
+| `./kilix-land --version` | print the version |
+| `make` | build the game and the plant's generated assets |
+| `make test` | parity check, SDK check, then every headless self-test and render |
+| `make sanitize` | rebuild with address and undefined-behavior sanitizers and test |
+| `make parity-check` / `make parity-sync` | verify / regenerate data copied from the source games |
 
 ### Controls
 
@@ -152,10 +162,10 @@ save. The conservatory keeps its own save beside it.
 
 Each cast has its own research-grounded background, room title, names, colors,
 portraits, and six conversation paths (a first and repeat exchange for each of
-three allies), for 24 scripted exchanges across the four casts, plus one
-exchange per ally that opens only after the crew clears its trial. Switching
-casts changes the complete scene, and each crew remembers, across sessions,
-which of its stories you have already heard.
+three allies), for 24 first and repeat exchanges across the four casts, plus
+one exchange per ally that opens only after the crew clears its trial (36 in
+all). Switching casts changes the complete scene, and each crew remembers,
+across sessions, which of its stories you have already heard.
 
 Kilix uses Legend of Kilix's byte-identical 16×8 player atlas, exact direction
 rows, and native 64×64 draw size. Because its authored walk cells all hold one
@@ -294,8 +304,9 @@ make test
 The test suite checks:
 
 - that Land and pleb-plant-grower build from one `kilix-game-sdk` commit;
-- menu wrapping, cast confirmation, all four cast profiles, and all 24
-  first/repeat dialogue scripts;
+- menu wrapping, cast confirmation, all four cast profiles, and all 36
+  dialogue scripts: 24 first/repeat exchanges and the 12 offered after a
+  cleared trial;
 - the Range Trial: rosters, toughness, combo, medal rules, the countdown
   freeze, failing back to free practice, difficulty ordering, and the demo
   pilot clearing every crew's trial deterministically on Normal and Easy;
@@ -306,7 +317,8 @@ The test suite checks:
   click-to-talk, a full trial into results and records, Continue after a
   restart, and the attract demo leaving progress untouched;
 - 22 headless frames of every screen at 800x450, 960x540 and 1280x720
-  under `build/app-render-test/`;
+  under `build/app-render-test/`, and every title hero standing at a
+  whole-number scale no taller than the line-up;
 - the conservatory door for every cast: entering only through the marked
   stretch of wall, the room standing still inside, and Escape returning the
   player beneath it;
@@ -345,13 +357,10 @@ symlinks beside it:
 
 | Path | Target |
 | --- | --- |
-| `kilix games play kilix-land` | install from the catalog if needed, then play |
-| `./kilix-land` | run a local build |
-| `./kilix-land --version` | print the version |
-| `make` | build the game and the plant's generated assets |
-| `make test` | parity check, SDK check, then every headless self-test and render |
-| `make sanitize` | rebuild with address and undefined-behavior sanitizers and test |
-| `make parity-check` / `make parity-sync` | verify / regenerate data copied from the source games |
+| `third_party/kilix-game-kit` | `kilix-game-sdk/kilix-game-kit` |
+| `third_party/kilix-top-down-engine` | `kilix-game-sdk/kilix-top-down-engine` |
+| `third_party/kilix-assets` | `kilix-game-sdk/kilix-assets` |
+| `third_party/kilix-ui` | `kilix-game-sdk/kilix-ui` |
 
 Clone with `--recurse-submodules`, or run
 `git submodule update --init --recursive` in an existing checkout. The

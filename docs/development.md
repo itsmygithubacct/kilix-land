@@ -1,6 +1,6 @@
 # Developing Kilix Land
 
-What the test suite checks and how the shared libraries are wired in. Moved from the [README](../README.md); the text is unchanged.
+What the test suite checks and how the shared libraries are wired in. The same text as the [README](../README.md)'s Verify and Shared libraries sections; change both together.
 
 ## Verify
 
@@ -11,16 +11,29 @@ make test
 The test suite checks:
 
 - that Land and pleb-plant-grower build from one `kilix-game-sdk` commit;
-- menu wrapping, cast confirmation, all four cast profiles, and all 24
-  first/repeat dialogue scripts;
+- menu wrapping, cast confirmation, all four cast profiles, and all 36
+  dialogue scripts: 24 first/repeat exchanges and the 12 offered after a
+  cleared trial;
+- the Range Trial: rosters, toughness, combo, medal rules, the countdown
+  freeze, failing back to free practice, difficulty ordering, and the demo
+  pilot clearing every crew's trial deterministically on Normal and Easy;
+- saved progress: score tables, stamps, an atomic byte-identical round
+  trip, damaged files repaired, and the world restored from a save;
+- input from keys, the mouse and a gamepad, and the whole app flow driven
+  tick by tick: title, settings persisting, help, pause freezing the world,
+  click-to-talk, a full trial into results and records, Continue after a
+  restart, and the attract demo leaving progress untouched;
+- 22 headless frames of every screen at 800x450, 960x540 and 1280x720
+  under `build/app-render-test/`, and every title hero standing at a
+  whole-number scale no taller than the line-up;
 - the conservatory door for every cast: entering only through the marked
   stretch of wall, the room standing still inside, and Escape returning the
   player beneath it;
-- all 21 runtime graphics resources—including four social backgrounds, four
+- all 25 runtime graphics resources—including four social backgrounds, four
   source-game training backdrops, four enemy atlases, and the generated
   in-memory mirror cells;
-- all 49 source-game WAV cues and all 17 plant cues through an offline mixer
-  render;
+- all 49 source-game WAV cues, all 17 plant cues, and Land's 8 cues and 3
+  music loops through an offline mixer render;
 - headless menu, room, and dialogue scenes;
 - room and dialogue output for every cast under `build/cast-preview/`;
 - source-enemy and in-progress attack output for every training range under
@@ -33,6 +46,9 @@ The test suite checks:
   directory, and play without one;
 - the door, the plant, its key list and calendar, and the plant at 800x450
   and 1280x720 under `build/conservatory-preview/`.
+
+`python3 tools/make_docs_screens.py` rebuilds the screenshots in `docs/` from
+those renders.
 
 `make sanitize` rebuilds with clang's address and undefined-behavior
 sanitizers, with leak detection on, and runs the same suite.

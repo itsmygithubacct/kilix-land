@@ -325,6 +325,7 @@ static int selftest(void)
              actor <= LAND_ACTOR_ALLY_3; ++actor) {
             float actor_x;
             float actor_y;
+            const char *repeat_text;
             uint32_t bit = UINT32_C(1) << (unsigned int)actor;
             land_actor_position(actor, &actor_x, &actor_y);
             scripts.player_x = actor_x;
@@ -349,7 +350,24 @@ static int selftest(void)
                               cast, actor);
                 return EXIT_FAILURE;
             }
+            repeat_text = land_dialogue_text(&scripts);
             land_game_cancel(&scripts);
+            /* The after-trial exchange: offered once the crew's trial is
+             * cleared, to an ally already heard. */
+            scripts.trial_cleared_mask |= UINT32_C(1) << (unsigned int)cast;
+            if (!land_game_interact(&scripts) ||
+                land_dialogue_count(&scripts) < 2 ||
+                land_dialogue_speaker(&scripts) != actor ||
+                land_dialogue_text(&scripts)[0] == '\0' ||
+                strcmp(land_dialogue_text(&scripts), repeat_text) == 0) {
+                (void)fprintf(stderr,
+                              "FAIL trial dialogue cast=%d actor=%d\n",
+                              cast, actor);
+                return EXIT_FAILURE;
+            }
+            land_game_cancel(&scripts);
+            scripts.trial_cleared_mask = 0u;
+            scripts.trial_talked_mask = 0u;
             scripts.talked_mask &= ~bit;
         }
     }
@@ -820,7 +838,7 @@ static int selftest(void)
         }
     }
     (void)printf(
-        "PASS selftest casts=%d actors-per-cast=%d dialogue-scripts=24 "
+        "PASS selftest casts=%d actors-per-cast=%d dialogue-scripts=36 "
         "training-rosters=4 source-attacks=4 active-enemies=4 "
         "bounds=three-room\n",
         LAND_CAST_COUNT, LAND_ACTOR_COUNT);
