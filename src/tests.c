@@ -756,11 +756,92 @@ static bool input_mapping(void)
     return true;
 }
 
+/* Feeds one pixel-coordinate mouse event at (screen_x, screen_y) and steps
+ * the title; returns the row the pointer lands on, or -1. */
+static int title_row_at(land_app *app, const ki_td_view *view, int screen_x,
+                        int screen_y, int origin_x, int origin_y)
+{
+    land_input input;
+    kittyin_mouse_event mouse;
+    (void)memset(&input, 0, sizeof input);
+    (void)memset(&mouse, 0, sizeof mouse);
+    mouse.pixel_coordinates = true;
+    mouse.action = KITTYIN_MOUSE_MOVE;
+    mouse.x = screen_x + origin_x;
+    mouse.y = screen_y + origin_y;
+    if (!land_input_mouse(&input, &mouse, view, origin_x, origin_y))
+        return -2;
+    land_app_step(app, &input);
+    return app->hover;
+}
+
+/*
+ * Click offsets at the sizes a terminal really hands Land: 800x450 draws the
+ * 480x270 stage at a fractional 1.67x and 1280x720 at a letterboxed 2x, and
+ * the frame may sit at an origin inside the window. For every title row,
+ * the pixels just inside its top-left and bottom-right corners and its
+ * centre must hover that row, and the pixels just outside must not.
+ */
+static bool pointer_offsets(void)
+{
+    static land_app app;
+    static const int sizes[][2] = {{800, 450}, {1280, 720}, {960, 540}};
+    static const int origins[][2] = {{0, 0}, {13, 7}};
+    size_t size;
+    size_t origin;
+    for (size = 0u; size < sizeof sizes / sizeof sizes[0]; ++size) {
+        ki_td_soft_renderer renderer = {0};
+        ki_td_view view;
+        CHECK(ki_td_soft_renderer_init(&renderer, sizes[size][0],
+                                       sizes[size][1]) &&
+              land_render_view(&renderer, &view),
+              "pointer view %dx%d", sizes[size][0], sizes[size][1]);
+        ki_td_soft_renderer_destroy(&renderer);
+        for (origin = 0u; origin < sizeof origins / sizeof origins[0];
+             ++origin) {
+            int ox = origins[origin][0];
+            int oy = origins[origin][1];
+            int count;
+            int row;
+            land_app_init(&app, NULL);
+            count = land_app_menu_count(&app, LAND_SCREEN_TITLE);
+            CHECK(count > 0, "title has rows");
+            for (row = 0; row < count; ++row) {
+                float x, y, w, h;
+                int left, top, right, bottom;
+                CHECK(land_app_menu_rect(&app, LAND_SCREEN_TITLE, row, &x,
+                                         &y, &w, &h), "title row rect");
+                left = ki_td_screen_x(&view, x);
+                top = ki_td_screen_y(&view, y);
+                right = ki_td_screen_x(&view, x + w);
+                bottom = ki_td_screen_y(&view, y + h);
+                CHECK(title_row_at(&app, &view, left + 1, top + 1, ox, oy) ==
+                      row &&
+                      title_row_at(&app, &view, right - 2, bottom - 2, ox,
+                                   oy) == row &&
+                      title_row_at(&app, &view, (left + right) / 2,
+                                   (top + bottom) / 2, ox, oy) == row,
+                      "pointer inside title row %d at %dx%d origin %d,%d",
+                      row, sizes[size][0], sizes[size][1], ox, oy);
+                CHECK(title_row_at(&app, &view, left - 2, (top + bottom) / 2,
+                                   ox, oy) != row &&
+                      title_row_at(&app, &view, right + 1,
+                                   (top + bottom) / 2, ox, oy) != row,
+                      "pointer beside title row %d at %dx%d origin %d,%d",
+                      row, sizes[size][0], sizes[size][1], ox, oy);
+            }
+        }
+    }
+    return true;
+}
+
 int land_test_app(const char *directory)
 {
-    if (!directory || !input_mapping() || !app_flow(directory))
+    if (!directory || !input_mapping() || !pointer_offsets() ||
+        !app_flow(directory))
         return EXIT_FAILURE;
-    (void)printf("PASS app input=keys+mouse+pad title=menus "
+    (void)printf("PASS app input=keys+mouse+pad "
+                 "pointer=800x450,1280x720,960x540 title=menus "
                  "settings=persisted help=4-pages "
                  "pause=freezes click-to-talk=yes trial=results+records "
                  "continue=restored attract=demo-only\n");
