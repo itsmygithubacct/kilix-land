@@ -21,6 +21,8 @@ The test suite checks:
   trip, damaged files repaired, and the world restored from a save;
 - mouse hit-testing of every title row at 800x450, 960x540 and 1280x720,
   with the frame at the window's corner and at an offset origin;
+- all eight gamepad buttons (A B X Y LB RB Back Start), each to exactly its
+  action, and the d-pad's hat axes;
 - input from keys, the mouse and a gamepad, and the whole app flow driven
   tick by tick: title, settings persisting, help, pause freezing the world,
   click-to-talk, a full trial into results and records, Continue after a

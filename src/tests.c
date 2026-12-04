@@ -753,6 +753,55 @@ static bool input_mapping(void)
     (void)memset(&input, 0, sizeof input);
     land_pad_tick(&pad, &input);
     CHECK(input.move_y == 0 && input.menu_delta == 0, "stick released");
+
+    /* Every button of the layout the README documents, one action each:
+     * A B X Y LB RB Back Start on buttons 0..7. */
+    {
+        int button;
+        for (button = 0; button < 8; ++button) {
+            bool flags[8];
+            int set = 0;
+            int flag;
+            (void)memset(&input, 0, sizeof input);
+            pad_event.kind = KITTYIN_GAMEPAD_BUTTON;
+            pad_event.initial = false;
+            pad_event.control = (uint8_t)button;
+            pad_event.value = 1;
+            land_pad_event(&pad, &pad_event, &input);
+            flags[0] = input.interact_pressed;
+            flags[1] = input.cancel_pressed;
+            flags[2] = input.attack_pressed;
+            flags[3] = input.aim_pressed;
+            flags[4] = input.reload_pressed;
+            flags[5] = input.retry_pressed;
+            flags[6] = input.cast_pressed;
+            flags[7] = input.pause_pressed;
+            for (flag = 0; flag < 8; ++flag) set += flags[flag] ? 1 : 0;
+            CHECK(flags[button] && set == 1 && input.any_pressed,
+                  "pad button %d maps to exactly its action", button);
+            pad_event.value = 0;
+            (void)memset(&input, 0, sizeof input);
+            land_pad_event(&pad, &pad_event, &input);
+            CHECK(!input.any_pressed, "pad button %d release is quiet",
+                  button);
+        }
+    }
+    /* The d-pad arrives as hat axes 6 (x) and 7 (y). */
+    pad_event.kind = KITTYIN_GAMEPAD_AXIS;
+    pad_event.control = 6u;
+    pad_event.value = 32767;
+    land_pad_event(&pad, &pad_event, &input);
+    (void)memset(&input, 0, sizeof input);
+    land_pad_tick(&pad, &input);
+    CHECK(input.move_x == 1 && input.menu_side == 1, "d-pad right");
+    pad_event.value = 0;
+    land_pad_event(&pad, &pad_event, &input);
+    pad_event.control = 7u;
+    pad_event.value = 32767;
+    land_pad_event(&pad, &pad_event, &input);
+    (void)memset(&input, 0, sizeof input);
+    land_pad_tick(&pad, &input);
+    CHECK(input.move_y == 1 && input.menu_delta == 1, "d-pad down");
     return true;
 }
 
@@ -840,7 +889,7 @@ int land_test_app(const char *directory)
     if (!directory || !input_mapping() || !pointer_offsets() ||
         !app_flow(directory))
         return EXIT_FAILURE;
-    (void)printf("PASS app input=keys+mouse+pad "
+    (void)printf("PASS app input=keys+mouse+pad pad-buttons=8 "
                  "pointer=800x450,1280x720,960x540 title=menus "
                  "settings=persisted help=4-pages "
                  "pause=freezes click-to-talk=yes trial=results+records "
