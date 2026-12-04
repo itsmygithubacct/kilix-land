@@ -1748,6 +1748,125 @@ void land_render_actor(ki_td_soft_renderer *renderer, const ki_td_view *view,
     draw_actor(renderer, view, game, graphics, actor);
 }
 
+/*
+ * Edge-directed pixel-art enlargement (the Scale2x/Scale3x rules): each
+ * source pixel becomes an n x n block whose corners take a neighbour's
+ * colour only where two neighbours agree on a diagonal edge. Flat areas and
+ * single-pixel detail stay as they are; staircase outlines become smooth
+ * diagonals. Pixels are compared as whole RGBA words, so transparency is an
+ * edge like any colour.
+ */
+static uint32_t pixel_word(const ki_td_rgba8 *image, int x, int y)
+{
+    const uint8_t *p;
+    uint32_t word;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x >= image->width) x = image->width - 1;
+    if (y >= image->height) y = image->height - 1;
+    p = image->pixels + (size_t)y * image->stride + (size_t)x * 4u;
+    memcpy(&word, p, sizeof word);
+    return word;
+}
+
+static ki_td_rgba8 enlarge_pixel_art(const ki_td_rgba8 *image, int factor,
+                                     uint8_t *out, size_t capacity)
+{
+    int width = image->width * factor;
+    int height = image->height * factor;
+    int x;
+    int y;
+    if ((factor != 2 && factor != 3) ||
+        (size_t)width * (size_t)height * 4u > capacity)
+        return *image;
+    for (y = 0; y < image->height; ++y) {
+        for (x = 0; x < image->width; ++x) {
+            uint32_t a = pixel_word(image, x - 1, y - 1);
+            uint32_t b = pixel_word(image, x, y - 1);
+            uint32_t c = pixel_word(image, x + 1, y - 1);
+            uint32_t d = pixel_word(image, x - 1, y);
+            uint32_t e = pixel_word(image, x, y);
+            uint32_t f = pixel_word(image, x + 1, y);
+            uint32_t g = pixel_word(image, x - 1, y + 1);
+            uint32_t h = pixel_word(image, x, y + 1);
+            uint32_t i = pixel_word(image, x + 1, y + 1);
+            uint32_t block[9];
+            int row;
+            int column;
+            for (row = 0; row < 9; ++row) block[row] = e;
+            if (b != h && d != f) {
+                if (factor == 2) {
+                    if (d == b) block[0] = d;
+                    if (b == f) block[1] = f;
+                    if (d == h) block[2] = d;
+                    if (h == f) block[3] = f;
+                } else {
+                    if (d == b) block[0] = d;
+                    if ((d == b && e != c) || (b == f && e != a))
+                        block[1] = b;
+                    if (b == f) block[2] = f;
+                    if ((d == b && e != g) || (d == h && e != a))
+                        block[3] = d;
+                    if ((b == f && e != i) || (h == f && e != c))
+                        block[5] = f;
+                    if (d == h) block[6] = d;
+                    if ((d == h && e != i) || (h == f && e != g))
+                        block[7] = h;
+                    if (h == f) block[8] = f;
+                }
+            }
+            for (row = 0; row < factor; ++row)
+                for (column = 0; column < factor; ++column)
+                    memcpy(out + ((size_t)(y * factor + row) *
+                                  (size_t)width +
+                                  (size_t)(x * factor + column)) * 4u,
+                           &block[row * factor + column], 4u);
+        }
+    }
+    return ki_td_rgba8_make(out, width, height);
+}
+
+int land_render_title_hero_height(int cell_height, int max_height)
+{
+    int scale;
+    if (cell_height <= 0 || max_height <= 0) return 0;
+    if (cell_height >= max_height) return max_height;
+    scale = max_height / cell_height;
+    return cell_height * (scale < 1 ? 1 : scale);
+}
+
+void land_render_title_hero(ki_td_soft_renderer *renderer,
+                            const ki_td_view *view, const land_state *game,
+                            const land_graphics *graphics, int max_height)
+{
+    static uint8_t enlarged[64 * 96 * 4];
+    land_cast cast;
+    ki_td_rgba8 cell;
+    int height;
+    int scale;
+    if (!renderer || !view || !game || !graphics) return;
+    cast = land_visible_cast(game);
+    /* Authored-resolution heroes (Kilix's 64x64 sheet, the 222x222 casts)
+     * already downscale to the house size; only small pixel art needs a
+     * whole-number scale of its own here. */
+    if (cast == LAND_CAST_LEGEND ||
+        !standard_player_cell(game, graphics, cast, &cell) ||
+        cell.height >= max_height) {
+        draw_actor(renderer, view, game, graphics, LAND_ACTOR_HERO);
+        return;
+    }
+    height = land_render_title_hero_height(cell.height, max_height);
+    scale = height / cell.height;
+    if (scale % 3 == 0)
+        cell = enlarge_pixel_art(&cell, 3, enlarged, sizeof enlarged);
+    else if (scale % 2 == 0)
+        cell = enlarge_pixel_art(&cell, 2, enlarged, sizeof enlarged);
+    draw_shadow(renderer, view, game->player_x, game->player_y, 18.0f);
+    draw_foot_anchored(renderer, view, &cell, game->player_x,
+                       game->player_y, aspect_width(&cell, height), height,
+                       1.0f);
+}
+
 void land_render_text(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       float x, float y, const char *text, uint32_t color,
                       int size)

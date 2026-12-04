@@ -7,6 +7,11 @@
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the
   reply comes late, so `kilix games play` reaches the title screen.
+- Arden no longer towers over the other heroes on the title screen. The
+  title draws small pixel-art sheets at the largest whole-number scale that
+  fits the line-up (Arden's 16x24 cell at 3x instead of 4x) and smooths
+  their outlines with a Scale3x/Scale2x pass instead of plain blocks. Rooms
+  and the Range Trial keep the source game's size.
 
 ## 0.5.0 — 2026-12-02
 

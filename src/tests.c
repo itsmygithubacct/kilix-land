@@ -817,6 +817,76 @@ static void seed_records(land_app *app)
     app->progress.play_seconds = 3 * 3600 + 17 * 60;
 }
 
+/* Opaque rows a hero covers on a cleared canvas, in logical pixels. The
+ * shadow is skipped by counting only rows above the feet. */
+static int drawn_hero_height(ki_td_soft_renderer *renderer,
+                             const land_graphics *graphics, land_cast cast,
+                             bool title)
+{
+    ki_td_view view;
+    land_state pose;
+    sr_canvas *canvas;
+    int top = -1;
+    int y;
+    land_game_init(&pose);
+    pose.cast_cursor = cast;
+    (void)land_game_confirm_cast(&pose);
+    pose.player_x = 240.0f;
+    pose.player_y = 200.0f;
+    pose.facing = LAND_FACING_DOWN;
+    pose.player_moving = false;
+    if (!land_render_view(renderer, &view)) return -1;
+    ki_td_soft_clear(renderer, UINT32_C(0x000000));
+    if (title)
+        land_render_title_hero(renderer, &view, &pose, graphics, 76);
+    else
+        land_render_actor(renderer, &view, &pose, graphics, LAND_ACTOR_HERO);
+    canvas = ki_td_soft_canvas(renderer);
+    for (y = 0; y < canvas->h && top < 0; ++y) {
+        int x;
+        for (x = 0; x < canvas->w; ++x)
+            if ((canvas->px[(size_t)y * (size_t)canvas->w + (size_t)x] &
+                 UINT32_C(0xffffff)) != 0u) {
+                top = y;
+                break;
+            }
+    }
+    if (top < 0) return 0;
+    return (int)((float)(ki_td_screen_y(&view, pose.player_y) - top) /
+                 view.scale + 0.5f);
+}
+
+/* Arden's 16x24 sheet stood a head taller than the rest of the title
+ * line-up at the room's 4x; the title draws it at a whole 3x instead. */
+static bool check_title_heroes(ki_td_soft_renderer *renderer,
+                               const land_graphics *graphics)
+{
+    int cast;
+    int arden_room;
+    int arden_title;
+    CHECK(land_render_title_hero_height(24, 76) == 72,
+          "title hero 16x24 sheet height %d",
+          land_render_title_hero_height(24, 76));
+    CHECK(land_render_title_hero_height(222, 76) == 76 &&
+          land_render_title_hero_height(64, 76) == 64 &&
+          land_render_title_hero_height(0, 76) == 0,
+          "title hero height for large or empty sheets");
+    arden_room = drawn_hero_height(renderer, graphics, LAND_CAST_FANTASY,
+                                   false);
+    arden_title = drawn_hero_height(renderer, graphics, LAND_CAST_FANTASY,
+                                    true);
+    CHECK(arden_title > 0 && arden_title <= 76 && arden_title < arden_room,
+          "title Arden height %d (room %d, limit 76)", arden_title,
+          arden_room);
+    for (cast = 0; cast < LAND_CAST_COUNT; ++cast) {
+        int height = drawn_hero_height(renderer, graphics, (land_cast)cast,
+                                       true);
+        CHECK(height > 40 && height <= 80, "title hero %d height %d", cast,
+              height);
+    }
+    return true;
+}
+
 int land_test_app_render(const char *directory, const char *asset_root)
 {
     static land_app app;
@@ -830,6 +900,7 @@ int land_test_app_render(const char *directory, const char *asset_root)
         land_graphics_shutdown(&graphics);
         return EXIT_FAILURE;
     }
+    ok = check_title_heroes(&renderer, &graphics);
     land_app_init(&app, NULL);
     app_idle(&app, 80);
     ok = ok && write_frame(&renderer, &app, &graphics, directory,
@@ -960,7 +1031,7 @@ int land_test_app_render(const char *directory, const char *asset_root)
     if (!ok) return EXIT_FAILURE;
     (void)printf("PASS app-render files=%d screens=title,records,settings,"
                  "help,crew,room,pause,range,trial,results,attract "
-                 "sizes=800x450,960x540,1280x720 directory=%s\n", files,
+                 "title-heroes=integer-scale sizes=800x450,960x540,1280x720 directory=%s\n", files,
                  directory);
     return EXIT_SUCCESS;
 }

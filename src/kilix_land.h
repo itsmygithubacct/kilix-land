@@ -480,6 +480,16 @@ bool land_render_view(ki_td_soft_renderer *renderer, ki_td_view *view);
 void land_render_actor(ki_td_soft_renderer *renderer, const ki_td_view *view,
                        const land_state *game, const land_graphics *graphics,
                        int actor);
+/* The hero for the title line-up: small pixel-art sheets (Arden's 16x24)
+ * are drawn at the largest whole-number scale whose height fits max_height,
+ * with an edge-directed Scale2x/Scale3x pass instead of plain blocks; the
+ * larger sheets draw exactly as land_render_actor does. */
+void land_render_title_hero(ki_td_soft_renderer *renderer,
+                            const ki_td_view *view, const land_state *game,
+                            const land_graphics *graphics, int max_height);
+/* The height that pass draws a cell_height sheet at: a whole multiple of
+ * the cell no taller than max_height (or max_height for larger cells). */
+int land_render_title_hero_height(int cell_height, int max_height);
 /* Land's text: 8x16 glyphs scaled to the view, with a drop shadow. */
 void land_render_text(ki_td_soft_renderer *renderer, const ki_td_view *view,
                       float x, float y, const char *text, uint32_t color,

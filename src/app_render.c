@@ -182,6 +182,11 @@ static void draw_logo(const draw_context *d, float cx, float y)
     text_center(d, cx, y + 52.0f, "FOUR CREWS  /  ONE PLAZA", GOLD, 1);
 }
 
+/* The tallest a hero may stand in the line-up, in logical pixels: about the
+ * height Kilix, Rook and Pip reach from their own sheets. Arden's 16x24 cell
+ * lands on 3x (72) here instead of the 4x (96) the room uses. */
+#define TITLE_HERO_MAX_HEIGHT 76
+
 static void draw_title_heroes(const draw_context *d)
 {
     static const float X[LAND_CAST_COUNT] = {58.0f, 120.0f, 360.0f, 422.0f};
@@ -202,8 +207,8 @@ static void draw_title_heroes(const draw_context *d)
                                                LAND_FACING_LEFT) :
                       LAND_FACING_DOWN;
         pose.player_moving = cycle == 3;
-        land_render_actor(d->renderer, &d->view, &pose, d->graphics,
-                          LAND_ACTOR_HERO);
+        land_render_title_hero(d->renderer, &d->view, &pose, d->graphics,
+                               TITLE_HERO_MAX_HEIGHT);
         text_center(d, X[cast], 236.0f, HERO_NAMES[cast], CAST_COLORS[cast],
                     1);
     }
