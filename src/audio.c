@@ -4,6 +4,7 @@
 #include "pg_audio.h"
 
 #include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -138,10 +139,12 @@ static const kilix_game_audio_cue_spec AUDIO_CUES[] = {
      false}
 };
 
+/* Scene gains bring the three loops to one loudness (-24.5 dBFS RMS as
+ * played), well under the cues; land_audio_levels measures it. */
 static const kilix_game_music_scene_spec MUSIC_SCENES[] = {
-    {1u, LAND_MUSIC_CUE(0), 0u, 0.55f, true},
-    {2u, LAND_MUSIC_CUE(1), 0u, 0.45f, true},
-    {3u, LAND_MUSIC_CUE(2), 0u, 0.5f, true}
+    {1u, LAND_MUSIC_CUE(0), 0u, 0.47f, true},
+    {2u, LAND_MUSIC_CUE(1), 0u, 0.55f, true},
+    {3u, LAND_MUSIC_CUE(2), 0u, 0.59f, true}
 };
 
 /* In land_cue order (app.h). */
@@ -155,8 +158,12 @@ static const char *const LAND_CUE_FILES[LAND_AUDIO_LAND_CUE_COUNT] = {
     "assets/audio/land/go.wav",
     "assets/audio/land/combo.wav"
 };
+/* Balanced against the source games' cues by the loudest 100 ms as played
+ * (land_audio_levels): menu select and back near the source confirm sounds
+ * (-14/-15 dBFS), the move tick quieter (-21), and the trial and stamp
+ * events with the combat cues (-12 to -14). */
 static const float LAND_CUE_GAIN[LAND_AUDIO_LAND_CUE_COUNT] = {
-    0.35f, 0.5f, 0.45f, 0.8f, 0.8f, 0.7f, 0.8f, 0.6f
+    0.68f, 0.72f, 0.77f, 0.95f, 1.0f, 0.9f, 1.0f, 0.85f
 };
 
 _Static_assert(
@@ -438,6 +445,68 @@ bool land_audio_land_selftest(const char *asset_root, size_t *land_cues,
     audible = audible && mixes_audible(&audio);
     land_audio_shutdown(&audio);
     return audible;
+}
+
+/* dBFS of the RMS of frames [begin, begin + count). */
+static float rms_db(const pcmmix_sample *sample, size_t begin, size_t count,
+                    float gain)
+{
+    double sum = 0.0;
+    size_t index;
+    if (count == 0u) return -120.0f;
+    for (index = begin; index < begin + count; ++index) {
+        double value = (double)sample->frames[index] / 32768.0;
+        sum += value * value;
+    }
+    sum /= (double)count;
+    if (!(sum > 1e-12)) return -120.0f;
+    return (float)(10.0 * log10(sum) + 20.0 * log10((double)gain));
+}
+
+/* A cue's level is its loudest 100 ms window, hopped by 25 ms; a short cue
+ * is one window. */
+static float cue_level_db(const pcmmix_sample *sample, float gain)
+{
+    const size_t window = 4410u;
+    float best = -120.0f;
+    size_t begin;
+    if (!sample || !sample->frames || sample->frame_count == 0u)
+        return -120.0f;
+    if (sample->frame_count <= window)
+        return rms_db(sample, 0u, sample->frame_count, gain);
+    for (begin = 0u; begin + window <= sample->frame_count;
+         begin += window / 4u) {
+        float level = rms_db(sample, begin, window, gain);
+        if (level > best) best = level;
+    }
+    return best;
+}
+
+bool land_audio_levels(const char *asset_root,
+                       float cue_db[LAND_AUDIO_LAND_CUE_COUNT],
+                       float music_db[LAND_AUDIO_MUSIC_COUNT])
+{
+    land_audio audio;
+    bool ok = true;
+    int index;
+    if (!cue_db || !music_db ||
+        !land_audio_init(&audio, asset_root, false))
+        return false;
+    for (index = 0; index < LAND_AUDIO_LAND_CUE_COUNT; ++index) {
+        const pcmmix_sample *sample =
+            pcmmix_bank_sample_at(&audio.land_bank, (uint32_t)index, 0u);
+        ok = ok && sample != NULL;
+        cue_db[index] = cue_level_db(sample, LAND_CUE_GAIN[index]);
+    }
+    for (index = 0; index < LAND_AUDIO_MUSIC_COUNT; ++index) {
+        const pcmmix_sample *sample = pcmmix_bank_sample_at(
+            &audio.runtime.bank, LAND_MUSIC_CUE(index), 0u);
+        ok = ok && sample != NULL && sample->frame_count > 0u;
+        music_db[index] = ok ? rms_db(sample, 0u, sample->frame_count,
+                                      MUSIC_SCENES[index].gain) : -120.0f;
+    }
+    land_audio_shutdown(&audio);
+    return ok;
 }
 
 #undef CUE

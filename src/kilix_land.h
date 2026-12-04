@@ -526,6 +526,11 @@ void land_audio_set_volumes(land_audio *audio, float master, float music,
                             float effects);
 void land_audio_update(land_audio *audio, float seconds);
 void land_audio_shutdown(land_audio *audio);
+/* Land's own cues and loops as played: each cue's loudest 100 ms and each
+ * loop's whole RMS, in dBFS after its gain (the audio test's balance). */
+bool land_audio_levels(const char *asset_root,
+                       float cue_db[LAND_AUDIO_LAND_CUE_COUNT],
+                       float music_db[LAND_AUDIO_MUSIC_COUNT]);
 bool land_audio_land_selftest(const char *asset_root, size_t *land_cues,
                               size_t *music_loops);
 bool land_audio_assets_selftest(const char *asset_root,

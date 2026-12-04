@@ -33,7 +33,8 @@ The test suite checks:
   source-game training backdrops, four enemy atlases, and the generated
   in-memory mirror cells;
 - all 49 source-game WAV cues, all 17 plant cues, and Land's 8 cues and 3
-  music loops through an offline mixer render;
+  music loops through an offline mixer render, with Land's cues and loops
+  held to their measured loudness;
 - headless menu, room, and dialogue scenes;
 - room and dialogue output for every cast under `build/cast-preview/`;
 - source-enemy and in-progress attack output for every training range under

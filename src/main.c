@@ -224,9 +224,47 @@ static int audio_test(void)
                           LAND_AUDIO_MUSIC_COUNT);
             return EXIT_FAILURE;
         }
+        {
+            /* Loudness as played, so a regenerated cue or a gain edit
+             * cannot drift out of balance unnoticed: menu move -21 dBFS,
+             * the other cues -16..-11 beside the source games' -15..-6,
+             * and the loops within 1 dB of -24.5 RMS. */
+            static const float low[LAND_AUDIO_LAND_CUE_COUNT] = {
+                -23.0f, -16.0f, -17.0f, -14.0f, -14.0f, -16.0f, -14.0f,
+                -16.0f
+            };
+            static const float high[LAND_AUDIO_LAND_CUE_COUNT] = {
+                -19.0f, -12.0f, -13.0f, -10.5f, -11.0f, -12.0f, -11.0f,
+                -12.0f
+            };
+            float cue_db[LAND_AUDIO_LAND_CUE_COUNT];
+            float music_db[LAND_AUDIO_MUSIC_COUNT];
+            int index;
+            if (!land_audio_levels(asset_root(), cue_db, music_db)) {
+                (void)fprintf(stderr, "FAIL land audio levels unreadable\n");
+                return EXIT_FAILURE;
+            }
+            for (index = 0; index < LAND_AUDIO_LAND_CUE_COUNT; ++index)
+                if (cue_db[index] < low[index] || cue_db[index] > high[index]) {
+                    (void)fprintf(stderr,
+                                  "FAIL land cue %d level %.1f dBFS outside "
+                                  "%.1f..%.1f\n", index,
+                                  (double)cue_db[index], (double)low[index],
+                                  (double)high[index]);
+                    return EXIT_FAILURE;
+                }
+            for (index = 0; index < LAND_AUDIO_MUSIC_COUNT; ++index)
+                if (music_db[index] < -25.5f || music_db[index] > -23.5f) {
+                    (void)fprintf(stderr,
+                                  "FAIL music loop %d level %.1f dBFS RMS "
+                                  "outside -25.5..-23.5\n", index + 1,
+                                  (double)music_db[index]);
+                    return EXIT_FAILURE;
+                }
+        }
         (void)printf(
             "PASS native-audio casts=%d source-cues=%zu plant-cues=%zu "
-            "land-cues=%zu music-loops=%zu mixer=offline\n",
+            "land-cues=%zu music-loops=%zu levels=balanced mixer=offline\n",
             LAND_CAST_COUNT, loaded, plant, land, music);
     }
     return EXIT_SUCCESS;

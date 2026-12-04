@@ -391,7 +391,7 @@ def sfx_fanfare(path):
             track.add(start, tone(note(name), length, "saw", 0.01, 0.1, 0.7,
                                   0.15, vibrato=0.003, bright=0.7), 0.18)
     track.add(1.1, tone(note("C3"), 0.85, "tri", 0.01, 0.2, 0.6, 0.3), 0.3)
-    track.write(path, 0.75)
+    track.write(path, 0.89)
 
 
 def sfx_countdown(path):
@@ -400,7 +400,7 @@ def sfx_countdown(path):
     track.add(0.0, tone(note("E5"), 0.14, "sine", 0.001, 0.06, 0.1, 0.05),
               0.7)
     track.add(0.0, noise(0.02, rng, 200.0), 0.3)
-    track.write(path, 0.65)
+    track.write(path, 0.85)
 
 
 def sfx_go(path):
@@ -408,7 +408,7 @@ def sfx_go(path):
     for name in ("A4", "C#5", "E5", "A5"):
         track.add(0.0, tone(note(name), 0.5, "saw", 0.003, 0.15, 0.4, 0.2,
                             bend=0.5, bright=0.8), 0.2)
-    track.write(path, 0.75)
+    track.write(path, 0.89)
 
 
 def sfx_combo(path):
@@ -416,7 +416,7 @@ def sfx_combo(path):
     for index, name in enumerate(("E6", "G#6", "B6", "E7")):
         track.add(index * 0.04, tone(note(name), 0.2, "bell", 0.001, 0.1,
                                      0.1, 0.08), 0.25)
-    track.write(path, 0.55)
+    track.write(path, 0.7)
 
 
 OUTPUTS = [

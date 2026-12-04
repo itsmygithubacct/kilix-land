@@ -59,10 +59,10 @@ library only).
 
 | File | SHA-256 |
 | --- | --- |
-| `audio/land/combo.wav` | `78181cd5efe1…` |
-| `audio/land/countdown.wav` | `be8baff8305a…` |
-| `audio/land/fanfare.wav` | `5fa940bbd92c…` |
-| `audio/land/go.wav` | `d092c5e6ebf4…` |
+| `audio/land/combo.wav` | `514a3671344b…` |
+| `audio/land/countdown.wav` | `8aea68a6c395…` |
+| `audio/land/fanfare.wav` | `275c4f724a64…` |
+| `audio/land/go.wav` | `015a63c8ae58…` |
 | `audio/land/menu-back.wav` | `0526b09b6b6e…` |
 | `audio/land/menu-move.wav` | `8a559235c2e4…` |
 | `audio/land/menu-select.wav` | `bf9449007711…` |

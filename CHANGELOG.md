@@ -13,6 +13,17 @@
   their outlines with a Scale3x/Scale2x pass instead of plain blocks. Rooms
   and the Range Trial keep the source game's size.
 
+### Changed
+
+- Land's own sounds are balanced against the source games' cues. Menu
+  select, back and move are 3-6 dB louder (they sat well under the source
+  confirm sounds), the countdown and combo chimes 4-5 dB louder, and the
+  fanfare and go about 3 dB louder. The title, room and trial loops now
+  play at one loudness instead of differing by up to 3 dB. The audio test
+  holds every cue and loop to its measured level.
+- `tools/gen_land_audio.py` runs about three times faster and writes the
+  same bytes as before for unchanged settings.
+
 ## 0.5.0 — 2026-12-02
 
 The overhaul: Kilix Land becomes a complete game around its crossover room.
