@@ -736,10 +736,15 @@ static bool input_mapping(void)
     land_pad_event(&pad, &pad_event, &input);
     CHECK(input.interact_pressed && input.pause_pressed &&
           !input.attack_pressed, "pad buttons (initial state ignored)");
-    pad_event.initial = false;
     pad_event.kind = KITTYIN_GAMEPAD_AXIS;
     pad_event.control = 1u;
     pad_event.value = -32000;
+    (void)memset(&input, 0, sizeof input);
+    land_pad_event(&pad, &pad_event, &input);
+    land_pad_tick(&pad, &input);
+    CHECK(input.menu_delta == 0 && input.move_y == 0 && !input.any_pressed,
+          "initial stick state leaves the menu and movement idle");
+    pad_event.initial = false;
     land_pad_event(&pad, &pad_event, &input);
     for (tick = 0; tick < 40; ++tick) {
         (void)memset(&input, 0, sizeof input);

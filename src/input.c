@@ -139,13 +139,13 @@ void land_pad_event(land_pad *pad, const kittyin_gamepad_event *event,
         pad->connected = true;
         return;
     }
+    if (event->initial) return;
     if (event->kind == KITTYIN_GAMEPAD_AXIS) {
         if (event->control < LAND_PAD_AXES) pad->axes[event->control] =
             event->value;
         return;
     }
-    if (event->kind != KITTYIN_GAMEPAD_BUTTON || event->initial ||
-        event->value == 0)
+    if (event->kind != KITTYIN_GAMEPAD_BUTTON || event->value == 0)
         return;
     input->any_pressed = true;
     switch (event->control) {

@@ -1462,6 +1462,7 @@ static int conservatory_test(const char *directory)
     pg_audio_event events[PG_AUDIO_QUEUE_MAX];
     char data_root[PATH_MAX];
     char fresh_root[PATH_MAX + 32];
+    char data_link[PATH_MAX + 16];
     char plant_dir[PATH_MAX + 64];
     char error[160];
     size_t saved_size = 0u;
@@ -1565,14 +1566,16 @@ static int conservatory_test(const char *directory)
         CONSERVATORY_FAIL("did not return to the plant after time away");
     land_conservatory_shutdown(&conservatory);
 
-    /* A first run: Land's data root does not exist yet, and the standalone
-     * game's save override is set. The root is created and the override is
-     * not followed. */
+    /* A first run with a linked data home. Create Land's own data root
+     * while ignoring the standalone game's explicit save directory. */
     if (snprintf(plant_dir, sizeof plant_dir, "%s/standalone", data_root) >=
             (int)sizeof plant_dir ||
         setenv("PLEB_PLANT_CONFIG_HOME", plant_dir, 1) != 0 ||
-        snprintf(fresh_root, sizeof fresh_root, "%s/fresh/kilix-land",
-                 data_root) >= (int)sizeof fresh_root)
+        snprintf(data_link, sizeof data_link, "%s/share", data_root) >=
+            (int)sizeof data_link ||
+        symlink(".", data_link) != 0 ||
+        setenv("XDG_DATA_HOME", data_link, 1) != 0 ||
+        !land_conservatory_data_root(fresh_root, sizeof fresh_root))
         CONSERVATORY_FAIL("could not stage a first run");
     land_conservatory_init(&conservatory);
     land_conservatory_enter(&conservatory, asset_root(), fresh_root,
@@ -1580,8 +1583,8 @@ static int conservatory_test(const char *directory)
     land_conservatory_leave(&conservatory);
     if (!conservatory.store_ready || stat(plant_dir, &info) == 0)
         CONSERVATORY_FAIL("first run followed the standalone save");
-    if (snprintf(plant_dir, sizeof plant_dir, "%s/pleb-plant-grower",
-                 fresh_root) >= (int)sizeof plant_dir ||
+    if (snprintf(plant_dir, sizeof plant_dir, "%s/kilix-land/pleb-plant-grower",
+                 data_root) >= (int)sizeof plant_dir ||
         stat(plant_dir, &info) != 0 || !S_ISDIR(info.st_mode))
         CONSERVATORY_FAIL("first run did not create Land's data root");
     land_conservatory_shutdown(&conservatory);
@@ -1596,7 +1599,7 @@ static int conservatory_test(const char *directory)
 
     (void)printf("PASS conservatory abi=%zu save=%zuB escape=routed "
                  "audio=take-and-clear aging=wall-clock away=reconciled "
-                 "first-run=created\n",
+                 "first-run=created linked-home=ok\n",
                  pg_state_size(), saved_size);
     return EXIT_SUCCESS;
 }

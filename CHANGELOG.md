@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Connecting a gamepad with the stick tilted no longer starts a walk
+  or scrolls the menu before the first input.
+- Conservatory saves work when `~/.local/share` is a symlink. Land
+  stores its plant under `kilix-land` even when the standalone greenhouse
+  has a custom save directory.
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the
   reply comes late, so `kilix games play` reaches the title screen.
