@@ -38,7 +38,7 @@ static int direction_of(uint32_t key, int *dx, int *dy)
 bool land_quit_key(const kittykb_event *event)
 {
     return event && event->action == KITTYKB_ACTION_PRESS &&
-           (kittyts_is_interrupt(event) || letter(event, 'q'));
+           letter(event, 'q') && !kittyts_is_interrupt(event);
 }
 
 bool land_input_key(land_input *input, const kittykb_event *event)
@@ -46,7 +46,7 @@ bool land_input_key(land_input *input, const kittykb_event *event)
     int dx;
     int dy;
     bool press;
-    if (!input || !event) return false;
+    if (!input || !event || kittyts_is_interrupt(event)) return false;
     press = event->action == KITTYKB_ACTION_PRESS;
     if (land_quit_key(event)) return true;
     if (direction_of(event->key, &dx, &dy)) {

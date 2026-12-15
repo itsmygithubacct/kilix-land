@@ -57,8 +57,8 @@ void land_conservatory_enter(land_conservatory *conservatory,
 void land_conservatory_key(land_conservatory *conservatory,
                            const kittykb_event *event);
 
-/* Escape leaves the conservatory only when the plant has nothing of its own
- * to close; otherwise it is the plant's cancel and is queued as one. */
+/* Return true if the host can pause or leave. Otherwise the plant consumes
+ * this input to close its current panel. */
 bool land_conservatory_escape(land_conservatory *conservatory);
 
 /* One 60 Hz step: animation and UI every step, biology once a wall second. */

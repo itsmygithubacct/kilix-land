@@ -1,5 +1,6 @@
 #include "conservatory.h"
 
+#include "kitty_terminal_session.h"
 #include "pg_save.h"
 #include "pg_ui.h"
 
@@ -161,8 +162,8 @@ void land_conservatory_enter(land_conservatory *conservatory,
             pg_store_last_status(&conservatory->store) :
             (uint8_t)PG_STORE_UNAVAILABLE);
         /* The standalone game opens its species chooser on a first run.
-         * This room is the one plant already seeded, and Escape leaves
-         * from that plant. A chooser with no plant is left as it is. */
+         * This room starts at the seeded plant. Leave the chooser open
+         * when there is no plant. */
         if (screen == (uint8_t)PG_SCREEN_CHOOSER &&
             conservatory->plant.plant_count > 0u)
             screen = (uint8_t)PG_SCREEN_PLANT;
@@ -209,7 +210,7 @@ void land_conservatory_key(land_conservatory *conservatory,
     pg_input *input;
     size_t index;
     if (!conservatory || !event ||
-        event->action == KITTYKB_ACTION_RELEASE)
+        event->action == KITTYKB_ACTION_RELEASE || kittyts_is_interrupt(event))
         return;
     input = &conservatory->input;
     switch (event->key) {

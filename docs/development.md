@@ -31,8 +31,8 @@ The test suite checks:
   under `build/app-render-test/`, and every title hero standing at a
   whole-number scale no taller than the line-up;
 - the conservatory door for every cast: entering only through the marked
-  stretch of wall, the room standing still inside, and Escape returning the
-  player beneath it;
+  stretch of wall, pausing at the plant, and returning to the crew beneath
+  the door through the pause menu;
 - all 25 runtime graphics resources—including four social backgrounds, four
   source-game training backdrops, four enemy atlases, and the generated
   in-memory mirror cells;
@@ -49,7 +49,7 @@ The test suite checks:
   routing, a care verb and its sound, wall-clock aging, a byte-identical
   reload, three days away reconciled, a first run creating Land's data
   directory, and play without one;
-- the door, the plant, its key list and calendar, and the plant at 800x450
+- the door, the plant, pause, key list and calendar, and the plant at 800x450
   and 1280x720 under `build/conservatory-preview/`.
 
 `python3 tools/make_docs_screens.py` rebuilds the screenshots in `docs/` from

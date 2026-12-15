@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Escape keeps the title open and pauses at the plant after closing any
+  open panel. The Conservatory pause menu keeps the plant in view. Resume
+  continues tending it. Back to the Crew or Backspace leaves the room.
+- Ctrl+C leaves the game open without changing crews or checking the soil.
+  Use Quit or Q to exit.
 - The Conservatory uses the greenhouse update that keeps large frame
   edits visible in inline terminals.
 - Normal exits no longer send redundant frame resets to Kitty. An

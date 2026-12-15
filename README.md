@@ -115,10 +115,11 @@ list of test and render flags.
 | Back / close | Escape | | B |
 | Retry a trial from results | T | click RETRY | RB |
 | Help | H or F1 | | |
-| Quit | Q or Ctrl-C | | |
+| Quit | Q | Choose Quit | |
 
 Menus take arrows, WASD, the mouse wheel and hover/click, and the stick.
-Left and right change a setting's value.
+Left and right change a setting's value. Esc on the title highlights Quit
+without leaving the game. Ctrl+C leaves the game open and keeps your crew.
 
 Walk through the right edge of the room to reach the range. Walk up under the
 CONSERVATORY marker to reach the plant. In the range, move clear of an
@@ -132,8 +133,10 @@ A strip along the bottom names the ones in use, and H opens the full list:
   P wipe the leaves, T trim, O repot, D empty the saucer, S sleeve in or out.
 - K calendar, J journal, B plant label, H the key list.
 - Arrows move through lists and the calendar; Enter chooses.
-- Escape closes the key list, calendar, journal, or away report first, and
-  otherwise walks back out to the crew.
+- Escape closes the key list, calendar, journal, or away report first. At the
+  plant, Escape or Start opens the pause menu. Resume goes back to the same
+  plant. Choose **Back to the crew** to leave, or use Backspace on the
+  keyboard or B on a controller. P still wipes the leaves.
 
 ### Settings
 
@@ -324,8 +327,8 @@ The test suite checks:
   under `build/app-render-test/`, and every title hero standing at a
   whole-number scale no taller than the line-up;
 - the conservatory door for every cast: entering only through the marked
-  stretch of wall, the room standing still inside, and Escape returning the
-  player beneath it;
+  stretch of wall, pausing at the plant, and returning to the crew beneath
+  the door through the pause menu;
 - all 25 runtime graphics resources—including four social backgrounds, four
   source-game training backdrops, four enemy atlases, and the generated
   in-memory mirror cells;
@@ -342,7 +345,7 @@ The test suite checks:
   routing, a care verb and its sound, wall-clock aging, a byte-identical
   reload, three days away reconciled, a first run creating Land's data
   directory, and play without one;
-- the door, the plant, its key list and calendar, and the plant at 800x450
+- the door, the plant, pause, key list and calendar, and the plant at 800x450
   and 1280x720 under `build/conservatory-preview/`.
 
 `python3 tools/make_docs_screens.py` rebuilds the screenshots in `docs/` from

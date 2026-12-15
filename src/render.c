@@ -1681,7 +1681,7 @@ static void draw_conservatory_keys(ki_td_soft_renderer *renderer,
     };
     static const char *const LOOK[] = {
         "K  CALENDAR", "J  JOURNAL", "B  PLANT LABEL", "H  THESE KEYS",
-        "ARROWS  MOVE", "ENTER  CHOOSE", "ESC  CLOSE / LEAVE", "Q  QUIT"
+        "ARROWS  MOVE", "ENTER  CHOOSE", "ESC  CLOSE / PAUSE", "Q  QUIT"
     };
     size_t index;
     /* Opaque and inset to the footer: the plant's own help copy sits
@@ -1715,7 +1715,7 @@ bool land_render_conservatory_chrome(ki_td_soft_renderer *renderer,
         strip = "ARROWS MOVE  ENTER CHOOSE  ESC BACK";
         break;
     case LAND_CONSERVATORY_HINT_NOTICE:
-        strip = "ENTER CONTINUE  ESC LEAVE";
+        strip = "ENTER CONTINUE  ESC PAUSE";
         break;
     case LAND_CONSERVATORY_HINT_KEYS:
         draw_conservatory_keys(renderer, &view, canvas);
@@ -1723,7 +1723,7 @@ bool land_render_conservatory_chrome(ki_td_soft_renderer *renderer,
         break;
     case LAND_CONSERVATORY_HINT_PLANT:
     default:
-        strip = "W WATER  M MIST  F FEED  C SOIL  H KEYS  ESC LEAVE";
+        strip = "W WATER  M MIST  F FEED  C SOIL  H KEYS  ESC MENU";
         break;
     }
     /* The plant draws its own toolbar on this same band (y 239..268).

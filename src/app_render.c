@@ -1,4 +1,5 @@
 #include "app.h"
+#include "conservatory.h"
 #include "kilix_ui.h"
 
 #include <math.h>
@@ -464,15 +465,20 @@ static void draw_pause(const draw_context *d)
     uint32_t accent = land_actor_color(world, LAND_ACTOR_HERO);
     char line[64];
     dim_screen(d, 0.55f);
-    panel(d, 140.0f, 30.0f, 200.0f, 40.0f + 18.0f * (float)count, accent,
+    panel(d, 134.0f, 30.0f, 212.0f, 62.0f + 18.0f * (float)count, accent,
           1.0f);
     text_center(d, 240.0f, 38.0f, "PAUSED", INK, 1);
-    (void)snprintf(line, sizeof line, "%s  /  %s",
-                   land_cast_room_name(world->cast),
-                   land_difficulty_name(world->difficulty));
+    if (world->location == LAND_LOCATION_CONSERVATORY)
+        (void)snprintf(line, sizeof line, "CONSERVATORY");
+    else
+        (void)snprintf(line, sizeof line, "%s / %s",
+                       land_cast_room_name(world->cast),
+                       land_difficulty_name(world->difficulty));
     fill(d, 150.0f, 56.0f, 180.0f, 1.0f, PANEL_LIGHT, 1.0f);
     draw_menu_rows(d, LAND_SCREEN_PAUSE, app->pause_cursor, accent);
-    text_center(d, 240.0f, 46.0f + 18.0f * (float)count + 30.0f, line, DIM, 1);
+    fill(d, 150.0f, 65.0f + 18.0f * (float)count, 180.0f, 1.0f,
+         PANEL_LIGHT, 1.0f);
+    text_center(d, 240.0f, 71.0f + 18.0f * (float)count, line, DIM, 1);
 }
 
 static void draw_settings(const draw_context *d)
@@ -885,14 +891,22 @@ static void draw_world(const draw_context *d, const land_state *world,
 }
 
 bool land_app_render(ki_td_soft_renderer *renderer, const land_app *app,
-                     const land_graphics *graphics)
+                     const land_graphics *graphics,
+                     const land_conservatory *plant)
 {
     draw_context d;
+    bool in_plant;
     if (!renderer || !app || !graphics) return false;
     d.renderer = renderer;
     d.app = app;
     d.graphics = graphics;
     if (!land_render_view(renderer, &d.view)) return false;
+    in_plant = app->world.location == LAND_LOCATION_CONSERVATORY &&
+               !app->attract && app->screen != LAND_SCREEN_TITLE;
+    if (in_plant) {
+        if (!land_conservatory_render(renderer, plant)) return false;
+        if (app->screen == LAND_SCREEN_PLAY) return true;
+    }
 
     switch (app->screen) {
     case LAND_SCREEN_TITLE:
@@ -907,7 +921,7 @@ bool land_app_render(ki_td_soft_renderer *renderer, const land_app *app,
         draw_world(&d, &app->world, true, false);
         break;
     case LAND_SCREEN_PAUSE:
-        draw_world(&d, &app->world, true, false);
+        if (!in_plant) draw_world(&d, &app->world, true, false);
         draw_pause(&d);
         break;
     case LAND_SCREEN_RESULTS:
@@ -921,7 +935,7 @@ bool land_app_render(ki_td_soft_renderer *renderer, const land_app *app,
             draw_title_backdrop(&d);
             dim_screen(&d, 0.45f);
         } else {
-            draw_world(&d, &app->world, false, false);
+            if (!in_plant) draw_world(&d, &app->world, false, false);
             dim_screen(&d, 0.55f);
         }
         if (app->screen == LAND_SCREEN_SETTINGS) draw_settings(&d);

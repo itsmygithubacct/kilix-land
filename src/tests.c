@@ -492,6 +492,10 @@ static bool app_flow(const char *directory)
           land_app_menu_count(&app, LAND_SCREEN_TITLE) == 5,
           "fresh title menu");
 
+    app_press(&app, PRESS_ESCAPE);
+    CHECK(app.screen == LAND_SCREEN_TITLE && !app.quit_requested,
+          "Escape on the title keeps the menu open");
+
     /* Settings from the title: change difficulty and a volume, return. */
     CHECK(title_select(&app, "SETTINGS") && app.screen == LAND_SCREEN_SETTINGS,
           "title -> settings");
@@ -535,6 +539,37 @@ static bool app_flow(const char *directory)
     }
     app_press(&app, PRESS_ENTER);
     CHECK(app.screen == LAND_SCREEN_PLAY, "resume");
+
+    /* A plant panel consumes Escape first. On the plant itself the host
+     * routes Escape to pause and keeps the player inside until they leave. */
+    {
+        static land_app visit;
+        uint64_t frozen;
+        char label[48];
+        land_app_init(&visit, NULL);
+        land_app_begin_play(&visit, false);
+        visit.world.player_x = LAND_CONSERVATORY_DOOR_LEFT + 30.0f;
+        for (guard = 0; guard < 120 && !land_app_in_conservatory(&visit); ++guard)
+            app_hold(&visit, 0, -1, 1);
+        CHECK(land_app_in_conservatory(&visit), "reach the conservatory");
+        app_press(&visit, PRESS_PAUSE);
+        CHECK(visit.screen == LAND_SCREEN_PAUSE && visit.pause_cursor == 0,
+              "conservatory pause starts on Resume");
+        frozen = visit.world.simulation_tick;
+        app_idle(&visit, 10);
+        CHECK(visit.world.simulation_tick == frozen, "plant pause stops Land");
+        app_press(&visit, PRESS_ESCAPE);
+        CHECK(land_app_in_conservatory(&visit), "resume into the conservatory");
+        app_press(&visit, PRESS_PAUSE);
+        app_press(&visit, PRESS_DOWN);
+        CHECK(strcmp(land_app_menu_label(&visit, LAND_SCREEN_PAUSE,
+                                         visit.pause_cursor, label, sizeof label),
+                     "BACK TO THE CREW") == 0, "conservatory has a way out");
+        app_press(&visit, PRESS_ENTER);
+        CHECK(visit.screen == LAND_SCREEN_PLAY && !visit.quit_requested &&
+              visit.world.location == LAND_LOCATION_SOCIAL,
+              "back to the crew leaves the plant, keeping Land open");
+    }
 
     /* A click on an ally walks over and opens the conversation; finishing
      * it earns the first stamp and records the ally as heard. */
@@ -693,14 +728,21 @@ static bool input_mapping(void)
     event = key_event((uint32_t)'q', KITTYKB_ACTION_PRESS, 0u);
     CHECK(land_input_key(&input, &event), "Q quits");
     event = key_event((uint32_t)'c', KITTYKB_ACTION_PRESS, KITTYKB_MOD_CTRL);
-    CHECK(land_input_key(&input, &event), "Ctrl+C quits");
+    (void)memset(&input, 0, sizeof input);
+    CHECK(!land_input_key(&input, &event) && !input.any_pressed &&
+          !input.cast_pressed, "Ctrl+C keeps the game and the current crew");
     event.key = 0x0441u;
     event.base_layout_key = 'c';
-    CHECK(land_input_key(&input, &event), "Ctrl+C through the base layout quits");
+    CHECK(!land_input_key(&input, &event) && !input.any_pressed &&
+          !input.cast_pressed, "base layout Ctrl+C is ignored");
     event.action = KITTYKB_ACTION_RELEASE;
     CHECK(!land_quit_key(&event), "releasing Ctrl+C does not quit");
     event = key_event(3u, KITTYKB_ACTION_PRESS, 0u);
-    CHECK(land_input_key(&input, &event), "legacy Ctrl+C quits");
+    CHECK(!land_input_key(&input, &event) && !input.any_pressed,
+          "legacy Ctrl+C is ignored");
+    event = key_event((uint32_t)'c', KITTYKB_ACTION_PRESS, 0u);
+    CHECK(!land_input_key(&input, &event) && input.cast_pressed,
+          "plain C still changes crew");
 
     /* The pointer lands in logical space through the frame's origin. */
     CHECK(ki_td_soft_renderer_init(&renderer, 960, 540) &&
@@ -920,7 +962,7 @@ static bool write_frame(ki_td_soft_renderer *renderer, const land_app *app,
     char path[1024];
     int written = snprintf(path, sizeof path, "%s/%s.ppm", directory, name);
     if (written <= 0 || (size_t)written >= sizeof path ||
-        !land_app_render(renderer, app, graphics) ||
+        !land_app_render(renderer, app, graphics, NULL) ||
         !sr_write_ppm(ki_td_soft_canvas(renderer), path)) {
         (void)fprintf(stderr, "FAIL app render %s\n", name);
         return false;

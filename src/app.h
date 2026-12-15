@@ -60,7 +60,7 @@ void land_input_clear_edges(land_input *input);
 void land_input_merge(land_input *pending, const land_input *current);
 
 /* input.c: one device event into a land_input. land_input_key returns true
- * for quit (Q or Ctrl+C). Mouse coordinates are terminal pixels; origin is
+ * for quit (Q). Mouse coordinates use terminal pixels. The origin is
  * where the frame sits in the terminal. */
 bool land_quit_key(const kittykb_event *event);
 bool land_input_key(land_input *input, const kittykb_event *event);
@@ -226,13 +226,14 @@ const land_state *land_app_visible_world(const land_app *app);
 size_t land_app_take_sounds(land_app *app, land_sound *out, size_t capacity);
 float land_app_bus_gain(const land_app *app, int bus);
 
-/* Screens that hand the frame to the conservatory instead of Land. */
+/* The plant accepts care actions only while its menu is closed. */
 bool land_app_in_conservatory(const land_app *app);
-/* The pause menu is the one place the plant can be left from mid-panel. */
 void land_app_open_pause(land_app *app);
 
+struct land_conservatory;
 bool land_app_render(ki_td_soft_renderer *renderer, const land_app *app,
-                     const land_graphics *graphics);
+                     const land_graphics *graphics,
+                     const struct land_conservatory *plant);
 
 /* Menu geometry, shared by the renderer and pointer hit-tests. */
 int land_app_menu_count(const land_app *app, land_screen screen);

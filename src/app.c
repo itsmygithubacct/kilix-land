@@ -22,7 +22,7 @@ typedef enum menu_item {
     MENU_RESUME,
     MENU_TRIAL_START,
     MENU_TRIAL_ABANDON,
-    MENU_LEAVE_RANGE,
+    MENU_BACK_TO_CREW,
     MENU_TITLE
 } menu_item;
 
@@ -710,9 +710,11 @@ static int menu_items(const land_app *app, land_screen screen,
         if (world->location == LAND_LOCATION_TRAINING) {
             items[count++] = land_trial_active(world) ?
                              MENU_TRIAL_ABANDON : MENU_TRIAL_START;
-            items[count++] = MENU_LEAVE_RANGE;
+            items[count++] = MENU_BACK_TO_CREW;
         }
-        if (world->location != LAND_LOCATION_CONSERVATORY)
+        if (world->location == LAND_LOCATION_CONSERVATORY)
+            items[count++] = MENU_BACK_TO_CREW;
+        else
             items[count++] = MENU_CREW;
         items[count++] = MENU_RECORDS;
         items[count++] = MENU_SETTINGS;
@@ -774,7 +776,7 @@ const char *land_app_menu_label(const land_app *app, land_screen screen,
     case MENU_RESUME: return "RESUME";
     case MENU_TRIAL_START: return "START RANGE TRIAL";
     case MENU_TRIAL_ABANDON: return "ABANDON TRIAL";
-    case MENU_LEAVE_RANGE: return "BACK TO THE CREW";
+    case MENU_BACK_TO_CREW: return "BACK TO THE CREW";
     case MENU_TITLE: return "TITLE SCREEN";
     default: return "";
     }
@@ -1017,7 +1019,7 @@ static void activate_menu(land_app *app, land_screen screen, int index)
         fx_clear(&app->fx);
         go_screen(app, LAND_SCREEN_PLAY);
         break;
-    case MENU_LEAVE_RANGE:
+    case MENU_BACK_TO_CREW:
         play_cue(app, LAND_CUE_MENU_BACK, 1.0f);
         if (world->aiming) land_game_set_aiming(world, false);
         land_game_cancel(world);
@@ -1098,7 +1100,7 @@ static void step_title(land_app *app, const land_input *input)
         return;
     }
     if (input->cancel_pressed) {
-        app->quit_requested = true;
+        app->title_cursor = land_app_menu_count(app, LAND_SCREEN_TITLE) - 1;
         return;
     }
     activated = drive_menu(app, LAND_SCREEN_TITLE, &app->title_cursor, input);
@@ -1337,6 +1339,10 @@ static void step_play(land_app *app, const land_input *input)
         /* The plant owns the keys in there; main routes them. Land still
          * steps its clock so leaving restores the room cleanly. */
         land_state before = *world;
+        if (input->pause_pressed) {
+            land_app_open_pause(app);
+            return;
+        }
         if (input->cancel_pressed) land_game_cancel(world);
         land_game_update(world, 0, 0, LAND_TICK_SECONDS);
         present_events(app, &before, world);

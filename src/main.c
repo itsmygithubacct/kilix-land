@@ -79,9 +79,9 @@ typedef struct pointer_memory {
 } pointer_memory;
 
 /*
- * Inside the conservatory the plant owns every key but quit and Escape:
- * letters are its verbs, not WASD, and nothing walks. Escape is reported as
- * cancel so the loop can decide whether it leaves or closes a plant panel.
+ * In the conservatory the plant owns the letter shortcuts except Q.
+ * Escape opens pause and Backspace returns to the crew. Each closes
+ * an open plant panel first.
  * Everywhere else keys, the mouse and gamepads all become one land_input.
  */
 static bool poll_input(land_input *input, bool *quit_requested,
@@ -124,6 +124,9 @@ static bool poll_input(land_input *input, bool *quit_requested,
                 *quit_requested = true;
             else if (key->action == KITTYKB_ACTION_PRESS &&
                      key->key == KITTYKB_KEY_ESCAPE)
+                input->pause_pressed = true;
+            else if (key->action == KITTYKB_ACTION_PRESS &&
+                     key->key == KITTYKB_KEY_BACKSPACE)
                 input->cancel_pressed = true;
             else
                 land_conservatory_key(conservatory, key);
@@ -148,11 +151,12 @@ static bool poll_input(land_input *input, bool *quit_requested,
                               kilix_game_monotonic_ns() / INT64_C(1000000));
         while (kittyin_gamepads_next(gamepads, &pad_event)) {
             if (conservatory) {
-                /* The plant is keyboard-first; B still walks out. */
+                /* B backs out. Start uses the same menu as Escape. */
                 if (pad_event.kind == KITTYIN_GAMEPAD_BUTTON &&
-                    pad_event.control == 1u && pad_event.value != 0 &&
-                    !pad_event.initial)
-                    input->cancel_pressed = true;
+                    pad_event.value != 0 && !pad_event.initial) {
+                    if (pad_event.control == 1u) input->cancel_pressed = true;
+                    if (pad_event.control == 7u) input->pause_pressed = true;
+                }
                 if (pad_event.kind != KITTYIN_GAMEPAD_BUTTON) {
                     land_input ignored;
                     (void)memset(&ignored, 0, sizeof ignored);
@@ -786,7 +790,7 @@ static int selftest(void)
         return EXIT_FAILURE;
     }
     /* The conservatory door: walking up through the top-left of the social
-     * room enters it, Escape leaves it, and nothing else does either. */
+     * room enters it, and the leave action returns to the same door. */
     for (int door_cast = 0; door_cast < LAND_CAST_COUNT; ++door_cast) {
         land_state visit;
         land_state inside;
@@ -1476,9 +1480,18 @@ static int conservatory_test(const char *directory)
         CONSERVATORY_FAIL("first entry state is invalid");
     if (conservatory.plant.ui.screen != (uint8_t)PG_SCREEN_PLANT ||
         !land_conservatory_escape(&conservatory))
-        CONSERVATORY_FAIL("Escape on the plant does not leave");
+        CONSERVATORY_FAIL("Escape on the plant did not reach the host menu");
 
-    /* Escape closes the plant's own panels before it leaves. */
+    {
+        kittykb_event key = {0};
+        key.key = 'c';
+        key.action = KITTYKB_ACTION_PRESS;
+        key.modifiers = KITTYKB_MOD_CTRL;
+        land_conservatory_key(&conservatory, &key);
+        if (conservatory.input.check_soil || land_quit_key(&key))
+            CONSERVATORY_FAIL("Ctrl+C changed the conservatory");
+    }
+    /* Escape closes the plant's own panels before it opens pause. */
     conservatory_test_press(&conservatory, (uint32_t)'h', 0);
     if (!conservatory.plant.ui.help_open ||
         land_conservatory_escape(&conservatory))
@@ -1656,6 +1669,22 @@ static int conservatory_render_test(const char *directory)
         files++;
     else
         success = false;
+    {
+        static land_app paused;
+        land_app_init(&paused, NULL);
+        land_app_begin_play(&paused, false);
+        paused.world.location = LAND_LOCATION_CONSERVATORY;
+        paused.fade_ticks = 0;
+        land_app_open_pause(&paused);
+        if (success &&
+            snprintf(path, sizeof path, "%s/pause.ppm", directory) <
+                (int)sizeof path &&
+            land_app_render(&renderer, &paused, &graphics, &conservatory) &&
+            sr_write_ppm(ki_td_soft_canvas(&renderer), path))
+            files++;
+        else
+            success = false;
+    }
     conservatory_test_press(&conservatory, (uint32_t)'h', 0);
     if (success && conservatory_render_write(&renderer, &conservatory,
                                              directory, "help"))
@@ -1697,7 +1726,7 @@ static int conservatory_render_test(const char *directory)
         return EXIT_FAILURE;
     }
     (void)printf("PASS render scene=conservatory files=%d door=yes "
-                 "screens=plant,help,calendar sizes=800x450,960x540,"
+                 "screens=plant,pause,help,calendar sizes=800x450,960x540,"
                  "1280x720 directory=%s\n", files, directory);
     return EXIT_SUCCESS;
 }
@@ -1843,11 +1872,13 @@ static int run_interactive(void)
             break;
         }
         if (quit_requested) break;
-        /* Escape closes a plant panel first; only an idle plant walks
-         * Land back out. */
-        if (current_input.cancel_pressed && in_conservatory &&
-            !land_conservatory_escape(&conservatory))
+        /* Both shortcuts close an open plant panel before acting on Land. */
+        if (in_conservatory &&
+            (current_input.pause_pressed || current_input.cancel_pressed) &&
+            !land_conservatory_escape(&conservatory)) {
+            current_input.pause_pressed = false;
             current_input.cancel_pressed = false;
+        }
         land_input_merge(&pending_input, &current_input);
 
         now = kilix_game_monotonic_ns();
@@ -1900,10 +1931,8 @@ static int run_interactive(void)
         /* 60 FPS sends every tick; 30 FPS every other one. */
         cadence = app.progress.settings.smooth_motion ? 1u : 2u;
         if (first_frame || app.ticks / cadence != last_presented_tick / cadence) {
-            bool rendered =
-                land_app_in_conservatory(&app) ?
-                land_conservatory_render(&renderer, &conservatory) :
-                land_app_render(&renderer, &app, &graphics);
+            bool rendered = land_app_render(&renderer, &app, &graphics,
+                                            &conservatory);
             if (!rendered ||
                 !kittyts_present(&terminal_session, renderer.rgba,
                                  width, height)) {

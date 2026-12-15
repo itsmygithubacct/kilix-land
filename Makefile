@@ -57,6 +57,9 @@ $(BIN): $(OBJ) $(GRAPHICS_MANIFEST) $(PG_LIB) $(KILIX_UI_LIB) \
 	$(CC) $(CFLAGS) -o $@ $(OBJ) $(PG_LIB) $(KILIX_UI_LIB) $(KILIX_TD_LIBS) \
 		$(KILIX_ASSETS_LIB) $(KILIX_GAME_KIT_LIB) $(LDLIBS)
 
+build/app.o build/app_render.o build/main.o build/input.o build/tests.o: src/app.h
+build/app_render.o build/main.o build/conservatory.o: src/conservatory.h
+
 build/%.o: src/%.c src/kilix_land.h src/source_parity.h \
 	$(KILIX_ASSETS_ROOT)/include/kilix_assets.h \
 	$(KILIX_UI_ROOT)/include/kilix_ui.h | build
