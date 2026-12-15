@@ -8,7 +8,7 @@ enum { TOUR_STOPS=5, KW_SCORES=8, GUIDE_PAGES=5, DRILLS=7, DEMO_TICKS=25*KF_HZ }
 typedef enum kw_mode { TOUR, EXHIBITION, LOCAL, PRACTICE, MODES } kw_mode;
 typedef enum kw_screen {
     TITLE, CONTINUE_TOUR, PICK, VENUE, FACEOFF, RING, PAUSED, RESULT,
-    GUIDE, TROPHIES, OPTIONS, DEMO, SCREENS
+    GUIDE, TROPHIES, OPTIONS, DEMO, REPLACE_TOUR, SCREENS
 } kw_screen;
 typedef enum kw_item { INSTRUCTIONS=MODES, SHOWCASE, PREFS, EXIT_GAME, CHOICES } kw_item;
 typedef enum kw_setting { SKILL, CLOCK, MUSIC, EFFECTS, MOTION, HINTS, SETTINGS } kw_setting;
@@ -38,7 +38,8 @@ typedef struct kw_game {
     unsigned sounds, tick;
     int age, idle, cursor, menu, page, pick[2], choosing, stage;
     int earned, rank, wins[2], drill, solved;
-    bool boxes, quit, dirty, save_error;
+    int menu_delay;
+    bool boxes, quit, dirty, save_error, settled;
     kf_keys last[2];
 } kw_game;
 

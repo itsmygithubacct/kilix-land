@@ -8,7 +8,7 @@ enum { KF_LADDER = 5, KF_RECORDS = 8, KF_MATCH_INTRO = 105,
        KF_DEFAULT_SEED = 0x582719, KF_DEMO_WAIT = 60*25 };
 typedef enum kf_screen {
     TITLE, SELECT, STAGES, FACEOFF, ARENA, BREAK, RESULTS, GUIDE,
-    OPTIONS, RECORDS, DEMO, SCREEN_COUNT
+    OPTIONS, RECORDS, DEMO, LEAVE_RUN, SCREEN_COUNT
 } kf_screen;
 typedef enum kf_mode { ARCADE, CPU_MATCH, LOCAL, TRAINING, PLAY_MODES } kf_mode;
 typedef enum kf_dummy { IDLE, STAND_GUARD, LOW_GUARD, SPAR, DUMMY_COUNT } kf_dummy;
@@ -22,7 +22,7 @@ typedef struct kf_save {
 } kf_save;
 
 typedef struct kf_arcade {
-    kf_screen screen, previous;
+    kf_screen screen, previous, destination;
     kf_mode mode;
     kf_bout bout;
     kf_save save;
@@ -31,7 +31,8 @@ typedef struct kf_arcade {
     int age, idle, cursor, menu, page, choosing, pick[2], stage;
     int route[KF_LADDER], leg, continues, score, earned, rank, wins[2];
     kf_dummy dummy;
-    bool boxes, dirty, quit, save_error;
+    int difficulty, menu_delay;
+    bool boxes, dirty, quit, save_error, settled;
     kf_keys last[2];
 } kf_arcade;
 

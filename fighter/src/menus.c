@@ -15,6 +15,7 @@ static menu_area menu(const kf_arcade *a)
     switch(a->screen) {
     case TITLE: return (menu_area){42,213,253,34};
     case BREAK: return (menu_area){337,197,286,43};
+    case LEAVE_RUN: return (menu_area){320,270,320,46};
     case RESULTS: return (menu_area){515,323,366,46};
     case OPTIONS: return (menu_area){214,140,532,51};
     default: return (menu_area){0};
@@ -218,7 +219,8 @@ static void faceoff(kf_paint *v,const kf_arcade *a)
     kf_stripe(v,382,202,155,104,INK);
     kf_head(v,CENTER,480,214,82,GOLD,"VS");
     char text[64];
-    if (a->mode==ARCADE) snprintf(text,sizeof text,"ARCADE    %d / %d",a->leg+1,KF_LADDER);
+    if (a->mode==ARCADE) snprintf(text,sizeof text,"Arcade    %d / %d    %s",a->leg+1,KF_LADDER,
+                                  kf_difficulties[a->difficulty]);
     else snprintf(text,sizeof text,"%s",modes[a->mode]);
     kf_slab(v,311,14,320,47,15,INK,243);
     kf_type(v,CENTER,480,26,21,IVORY,kf_stages[a->stage]);
@@ -265,7 +267,7 @@ static void results(kf_paint *v,const kf_arcade *a)
         if (clear) {
             if (a->rank>=0) snprintf(text,sizeof text,"Arcade record   /   Rank %d",a->rank+1);
             else snprintf(text,sizeof text,"All five challengers down");
-        } else if (winner) snprintf(text,sizeof text,"Continue for 75%% of your score");
+        } else if (winner) snprintf(text,sizeof text,"Continues   %d    /    25%% deducted",a->continues);
         else snprintf(text,sizeof text,"Next   /   %s",kf_cast[a->route[a->leg+1]].name);
         kf_type(v,ALIGN_LEFT,518,232,15,c->color,text);
         if (clear) kf_caption(v,ALIGN_LEFT,518,266,MUTED,"Five matches won");
@@ -393,6 +395,14 @@ void kf_menus(kf_paint *v,const kf_arcade *a)
     case FACEOFF: faceoff(v,a); break;
     case BREAK: paused(v,a); break;
     case RESULTS: results(v,a); break;
+    case LEAVE_RUN:
+        backdrop(v,a->stage);
+        kf_box(v,182,137,596,264,INK,235);
+        kf_head(v,CENTER,480,169,34,GOLD,"Leave Arcade?");
+        kf_type(v,CENTER,480,226,16,IVORY,"Your current run and score will be lost.");
+        choices(v,a);
+        footer(v,"Esc    Cancel","Enter    Select");
+        break;
     case GUIDE: guide(v,a); break;
     case OPTIONS: settings(v,a); break;
     case RECORDS: records(v,a); break;

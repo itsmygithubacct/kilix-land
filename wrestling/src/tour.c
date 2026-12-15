@@ -12,6 +12,7 @@ const int seconds[]={60,120,180};
 static void enter(kw_game *g,kw_screen screen)
 {
     g->screen=screen;
+    g->menu_delay=screen==FACEOFF || screen==RESULT || screen==REPLACE_TOUR?KF_MENU_DELAY:0;
     g->age=g->idle=0;
     g->cursor=screen==TITLE?g->menu:0;
 }
@@ -43,6 +44,7 @@ int kw_menu_size(const kw_game *g)
     switch(g->screen) {
     case TITLE: return CHOICES;
     case PAUSED: return 5;
+    case REPLACE_TOUR: return 2;
     case RESULT: case CONTINUE_TOUR: return 3;
     case OPTIONS: return SETTINGS+1;
     default: return 0;
@@ -57,7 +59,14 @@ const char *kw_menu_label(const kw_game *g,int item)
     if (item<0 || item>=kw_menu_size(g)) return "";
     switch(g->screen) {
     case TITLE: return item<MODES?game_modes[item]:more[item-MODES];
-    case PAUSED: return pause[item];
+    case REPLACE_TOUR: return item?"New tour":"Keep tour";
+    case PAUSED:
+        if (item==3 && g->settled) return "View results";
+        if (g->mode==TOUR && g->match.phase==LIVE) {
+            if (item==3) return "Restart (-10%)";
+            if (item==4) return "Main menu (-10%)";
+        }
+        return pause[item];
     case CONTINUE_TOUR: return resume[item];
     case RESULT:
         if (item==2) return "Main menu";
@@ -74,7 +83,7 @@ kw_rect kw_tile(kw_screen screen,int index)
 {
     switch(screen) {
     case TITLE: return (kw_rect){44,210+35*index,313,33};
-    case CONTINUE_TOUR: return (kw_rect){334,263+49*index,292,42};
+    case CONTINUE_TOUR: case REPLACE_TOUR: return (kw_rect){334,263+49*index,292,42};
     case PAUSED: return (kw_rect){323,183+45*index,314,39};
     case OPTIONS: return (kw_rect){188,112+49*index,584,43};
     case RESULT: return (kw_rect){532,321+49*index,337,41};
@@ -91,6 +100,7 @@ int kw_final(int id)
 
 static void bout(kw_game *g)
 {
+    g->settled=false;
     kw_rules rule=g->mode==TOUR || g->mode==PRACTICE?STANDARD:g->rule;
     if (g->mode==TOUR) {
         g->pick[0]=g->run.hero;
@@ -147,9 +157,16 @@ static void add(unsigned *field,unsigned count)
     *field=count>UINT_MAX-*field?UINT_MAX:*field+count;
 }
 
+static void retry(kw_run *r)
+{
+    r->continues=kf_clamp(r->continues+1,0,9999);
+    r->score=r->score*9/10;
+}
+
 static void verdict(kw_game *g)
 {
     kw_match *m=&g->match;
+    g->settled=true;
     int w=m->winner;
     if (w>=0) ++g->wins[w];
     kw_fighter *p=&m->p[0];
@@ -177,15 +194,11 @@ static void verdict(kw_game *g)
                 g->save.active=true;
             }
         } else {
-            if (w==1) {
-                r->continues=kf_clamp(r->continues+1,0,9999);
-                r->score=r->score*9/10;
-            }
+            if (w==1) retry(r);
             g->save.active=true;
             g->save.resume=*r;
         }
     }
-    enter(g,RESULT);
 }
 
 static void back(kw_game *g,kw_screen screen)
@@ -225,6 +238,14 @@ static void start_picking(kw_game *g)
 {
     g->choosing=0;
     enter(g,PICK);
+}
+
+static void change_wrestler(kw_game *g)
+{
+    if (g->mode==TOUR && g->save.active) {
+        g->previous=g->screen;
+        enter(g,REPLACE_TOUR);
+    } else start_picking(g);
 }
 
 static void options(kw_game *g,int dx,bool ok,bool cancel)
@@ -297,13 +318,20 @@ static void ringside(kw_game *g,const kf_keys input[2],unsigned tap)
     }
     g->last[0]=keys[0];
     g->last[1]=keys[1];
+    bool opening=m->phase==INTRO;
     kw_step_match(m,keys);
+    if (!demo && g->mode==TOUR && opening && m->phase==LIVE) {
+        /* If play stops after the bell, resume with exactly one retry.
+         * The live run is untouched. A verdict replaces this checkpoint. */
+        g->save.resume=g->run;
+        retry(&g->save.resume);
+        g->save.active=g->dirty=true;
+    }
     if (g->mode==PRACTICE && !demo) drills(g);
     g->sounds|=m->sounds;
-    if (m->phase==COMPLETE) {
-        if (demo) enter(g,TITLE);
-        else verdict(g);
-    }
+    if (!demo && !g->settled && !m->next_fall &&
+        (m->phase==VERDICT || m->phase==COMPLETE)) verdict(g);
+    if (m->phase==COMPLETE) enter(g,demo?TITLE:RESULT);
 }
 
 void kw_step(kw_game *g,const kf_keys keys[2])
@@ -311,7 +339,7 @@ void kw_step(kw_game *g,const kf_keys keys[2])
     ++g->tick;
     g->age=kf_clamp(g->age+1,0,10000000);
     g->sounds=0;
-    unsigned tap=keys[0].tap|keys[1].tap;
+    unsigned tap=kf_menu_taps(keys,&g->menu_delay);
     if (tap&QUIT) { g->quit=true; return; }
     if (g->screen==RING || g->screen==DEMO) { ringside(g,keys,tap); return; }
     int dx=!!(tap&RIGHT)-!!(tap&LEFT),dy=!!(tap&DOWN)-!!(tap&UP);
@@ -340,7 +368,7 @@ void kw_step(kw_game *g,const kf_keys keys[2])
         break;
     case CONTINUE_TOUR:
         if (cancel || (ok && c==2)) back(g,TITLE);
-        else if (ok && c==1) start_picking(g);
+        else if (ok && c==1) change_wrestler(g);
         else if (ok) {
             g->run=g->save.resume;
             g->wins[0]=g->run.leg;
@@ -349,6 +377,10 @@ void kw_step(kw_game *g,const kf_keys keys[2])
             g->boxes=false;
             bout(g);
         }
+        break;
+    case REPLACE_TOUR:
+        if (cancel || (ok && !c)) back(g,g->previous);
+        else if (ok) start_picking(g);
         break;
     case PICK: pick(g,dx,dy,ok,cancel); break;
     case VENUE:
@@ -365,12 +397,18 @@ void kw_step(kw_game *g,const kf_keys keys[2])
         if (cancel || (tap&PAUSE) || (ok && !c)) enter(g,RING);
         else if (tap&HELP || (ok && c==1)) help(g,PAUSED);
         else if (ok && c==2) { g->previous=PAUSED; enter(g,OPTIONS); }
-        else if (ok && c==3) bout(g);
+        else if (ok && c==3) {
+            if (g->settled) enter(g,RESULT);
+            else {
+                if (g->mode==TOUR && g->match.phase==LIVE) g->run=g->save.resume;
+                bout(g);
+            }
+        }
         else if (ok) back(g,TITLE);
         break;
     case RESULT:
         if (cancel || (ok && c==2)) back(g,TITLE);
-        else if (ok && c==1) start_picking(g);
+        else if (ok && c==1) change_wrestler(g);
         else if (ok) {
             if (kw_champion(g)) kw_start(g,TOUR,g->pick[0],0,0);
             else {

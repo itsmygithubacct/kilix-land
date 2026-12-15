@@ -77,6 +77,9 @@ static void controls(void)
     click(VENUE,3);
     assert(g.screen==FACEOFF && g.stage==3 && g.match.p[0].id==3 && g.match.p[1].id==9);
     tap('j');
+    assert(g.screen==FACEOFF);
+    idle(KF_MENU_DELAY);
+    tap('j');
     idle(WALK_IN);
     assert(g.screen==RING && g.mode==LOCAL && g.match.phase==LIVE);
     in.keyboard[0].held=RIGHT|UP;
@@ -112,6 +115,8 @@ static void controls(void)
     click(PAUSED,3);
     assert(g.screen==FACEOFF);
     tap('g');
+    assert(g.screen==FACEOFF);
+    tap(KITTYKB_KEY_ESCAPE);
     click(TITLE,PRACTICE);
     click(PICK,1);
     click(PICK,13);
@@ -240,6 +245,58 @@ static void decision(int winner)
     assert(g.match.phase==VERDICT && g.match.winner==winner);
     idle(DECISION);
     assert(g.screen==RESULT);
+}
+
+static void tour_safety(void)
+{
+    kw_init(&g,KW_SEED);
+    kw_start(&g,TOUR,0,0,0);
+    g.run.score=2562;
+    for (int i=0;i<40;++i) press(i%2?HAND:FOOT);
+    assert(g.screen==FACEOFF && !g.save.active);
+    press(OK);
+    press(HAND);
+    assert(g.match.phase==LIVE && g.save.active && g.dirty);
+    assert(g.save.resume.score==2305 && g.save.resume.continues==1 && !g.run.continues);
+    kw_game live=g;
+    press(PAUSE);
+    click(PAUSED,3);
+    assert(g.screen==FACEOFF && g.run.continues==1 && g.run.score==2305);
+    g=live;
+    g.match.remaining=1;
+    g.match.p[0].hp=1;
+    press(0);
+    for (int t=0;t<DECISION;++t) {
+        assert(g.screen==RING && g.settled && g.match.phase==VERDICT);
+        assert(g.run.continues==1 && g.run.score==2305 && g.wins[1]==1);
+        kw_game snapshot=g;
+        press(BACK);
+        assert(g.screen==PAUSED && !strcmp(kw_menu_label(&g,3),"View results"));
+        click(PAUSED,3);
+        assert(g.screen==RESULT && g.save.resume.continues==1);
+        press(OK);
+        assert(g.screen==FACEOFF && g.run.continues==1 && g.run.score==2305);
+        g=snapshot;
+        press(0);
+    }
+    for (int i=0;i<60;++i) press(i%2?HAND:FOOT);
+    assert(g.screen==RESULT && g.wins[1]==1);
+    click(RESULT,1);
+    assert(g.screen==REPLACE_TOUR);
+    press(BACK);
+    assert(g.screen==RESULT && g.save.resume.score==2305);
+    click(RESULT,1);
+    click(REPLACE_TOUR,1);
+    assert(g.screen==PICK && g.save.active);
+    g=live;
+    g.match.remaining=1;
+    g.match.p[1].hp=1;
+    press(0);
+    assert(g.save.resume.leg==1 && !g.save.resume.continues && g.save.resume.score>2562);
+    idle(36);
+    press(HAND);
+    assert(g.screen==RESULT && g.wins[0]==1);
+    puts("PASS opening-bell checkpoint, every verdict pause, tour replacement and menu input");
 }
 
 static void tour(void)
@@ -463,6 +520,7 @@ int main(void)
     controls();
     menu_keys();
     gym();
+    tour_safety();
     tour();
     persistence();
     audio_test();

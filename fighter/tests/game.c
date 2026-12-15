@@ -182,6 +182,74 @@ static void win_set(int winner)
     assert(a.screen==RESULTS && a.bout.result==winner);
 }
 
+static void arcade_safety(void)
+{
+    kf_init(&a,527);
+    kf_start(&a,ARCADE,0,0,0);
+    a.score=2400;
+    for (int i=0;i<48;++i) press(i%2?HAND:FOOT);
+    assert(a.screen==FACEOFF);
+    press(OK);
+    idle(KF_INTRO);
+    assert(a.bout.phase==LIVE);
+    press(PAUSE);
+    press(DOWN);
+    press(DOWN);
+    press(OK);
+    press(RIGHT);
+    assert(a.save.setting[DIFFICULTY]==2 && a.difficulty==1);
+    press(BACK);
+    press(BACK);
+    kf_arcade live=a;
+    press(PAUSE);
+    click(388,338);
+    assert(a.screen==FACEOFF && a.continues==1 && a.score==1800);
+    a=live;
+    a.bout.rounds.wins[1]=1;
+    a.bout.p[0].life=a.bout.clock=1;
+    press(0);
+    for (int i=0;i<KF_FINISH+13;++i) {
+        assert(a.settled && a.score==1800 && a.continues==1 && a.wins[1]==1);
+        kf_arcade snapshot=a;
+        press(BACK);
+        assert(a.screen==BREAK && !strcmp(kf_menu_item(&a,3),"View results"));
+        click(388,338);
+        assert(a.screen==RESULTS);
+        press(OK);
+        assert(a.screen==FACEOFF && a.score==1800 && a.continues==1);
+        a=snapshot;
+        press(0);
+    }
+    for (int i=0;i<60;++i) press(i%2?FOOT:HAND);
+    assert(a.screen==RESULTS);
+    idle(KF_MENU_DELAY);
+    press(FOOT);
+    assert(a.screen==LEAVE_RUN);
+    press(BACK);
+    assert(a.screen==RESULTS && a.score==1800);
+    press(DOWN);
+    press(OK);
+    assert(a.screen==LEAVE_RUN);
+    press(DOWN);
+    press(OK);
+    assert(a.screen==SELECT);
+    a=live;
+    a.leg=KF_LADDER-1;
+    a.bout.p[1].life=a.bout.clock=1;
+    a.bout.rounds.wins[0]=1;
+    press(0);
+    assert(a.settled && a.dirty && a.save.table.count==1);
+    assert(a.save.table.entries[0].stamp==1 && a.save.clears==1);
+    idle(KF_FINISH+13);
+    assert(a.save.table.count==1);
+    kf_start(&a,TRAINING,0,1,0);
+    press(RESET|RIGHT);
+    assert(a.bout.p[1].x==KF_RIGHT*KF_UNIT);
+    press(RESET|LEFT);
+    assert(a.bout.p[0].x==KF_LEFT*KF_UNIT);
+    puts("PASS finish, restart, locked difficulty, leave confirmation and corner training");
+}
+
 static void circuits(void)
 {
     kf_init(&a,527);
@@ -380,6 +448,7 @@ static void graphics(void)
 int main(void)
 {
     controls();
+    arcade_safety();
     circuits();
     persistent_state();
     audio_test();

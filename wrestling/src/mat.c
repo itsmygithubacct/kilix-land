@@ -243,7 +243,7 @@ void kw_step_match(kw_match *m,const kf_keys keys[2])
 
     if (m->phase==INTRO) {
         if (m->phase_tick==1) sound(m,CROWD);
-        if (m->phase_tick>=WALK_IN || ((keys[0].tap|keys[1].tap)&OK)) {
+        if (m->phase_tick>=WALK_IN || ((keys[0].tap|keys[1].tap)&(OK|HAND))) {
             m->phase=LIVE;
             m->phase_tick=0;
             kw_call(m,"Wrestle",38,0xffd037);
@@ -258,7 +258,7 @@ void kw_step_match(kw_match *m,const kf_keys keys[2])
             p->pos.y=kw_blend(p->origin.y,p->target.y,m->phase_tick,24);
         }
         if (m->phase_tick>=DECISION || (m->phase_tick>36 &&
-            ((keys[0].tap|keys[1].tap)&OK))) {
+            ((keys[0].tap|keys[1].tap)&(OK|HAND)))) {
             if (m->next_fall) next_round(m);
             else m->phase=COMPLETE;
         }

@@ -429,7 +429,7 @@ static void resume_tour(kf_paint *v,const kw_game *g)
     (void)snprintf(label,sizeof label,"%d points",run->score);
     kf_head(v,CENTER,480,214,16,SKY,label);
     buttons(v,g);
-    footer(v,"A new tour replaces the save after one match.","Enter   Select");
+    footer(v,"A new tour replaces the save at the opening bell.","Enter   Select");
 }
 
 void kw_menus(kf_paint *v,const kw_game *g)
@@ -437,6 +437,14 @@ void kw_menus(kf_paint *v,const kw_game *g)
     switch(g->screen) {
     case TITLE: title(v,g); break;
     case CONTINUE_TOUR: resume_tour(v,g); break;
+    case REPLACE_TOUR:
+        scene(v,g->save.resume.hero/KF_CREW);
+        panel(v,187,123,586,278,GOLD);
+        kf_head(v,CENTER,480,155,30,SUN,"Start a new tour?");
+        kw_fit(v,CENTER,480,215,16,536,PEARL,"The opening bell will replace your saved tour.");
+        buttons(v,g);
+        footer(v,"Esc   Cancel","Enter   Select");
+        break;
     case PICK: select_screen(v,g); break;
     case VENUE: venue(v,g); break;
     case FACEOFF: faceoff(v,g); break;

@@ -32,4 +32,9 @@ void kf_input_pad(kf_input *in, const kittyin_gamepad_event *event);
  * In a solo match either player layout can drive the first actor. */
 void kf_input_read(kf_input *in,kf_keys keys[2],bool match,bool paused,bool local);
 
+/* Face-offs and scorecards share buttons with combat. Wait for a short
+ * quiet interval while still allowing intentional Enter, Esc or clicks. */
+enum { KF_MENU_DELAY=24 };
+unsigned kf_menu_taps(const kf_keys keys[2],int *delay);
+
 #endif

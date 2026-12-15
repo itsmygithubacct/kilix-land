@@ -27,6 +27,7 @@ static void enter(kf_arcade *a,kf_screen screen)
 {
     a->age = a->idle = a->cursor = 0;
     a->screen = screen;
+    a->menu_delay=(screen==FACEOFF || screen==RESULTS || screen==LEAVE_RUN)?KF_MENU_DELAY:0;
     if (screen==TITLE) a->cursor=a->menu;
 }
 
@@ -51,6 +52,7 @@ int kf_menu_count(const kf_arcade *a)
     case BREAK: return 5;
     case OPTIONS: return SETTINGS+1;
     case RESULTS: return 3;
+    case LEAVE_RUN: return 2;
     default: return 0;
     }
 }
@@ -61,7 +63,12 @@ const char *kf_menu_item(const kf_arcade *a,int i)
     if (i<0 || i>=kf_menu_count(a)) return "";
     switch(a->screen) {
     case TITLE: return kf_titles[i];
-    case BREAK: return paused[i];
+    case LEAVE_RUN: return i?"Leave run":"Keep playing";
+    case BREAK:
+        if (i==3 && a->settled) return "View results";
+        if (i==3 && a->mode==ARCADE && (a->bout.phase!=INTRO || a->bout.round>1))
+            return "Restart (-25%)";
+        return paused[i];
     case OPTIONS: return i==SETTINGS ? "Back" : kf_setting_names[i];
     case RESULTS:
         if (i==2) return "Main menu";
@@ -79,6 +86,7 @@ static void start_game(kf_arcade *a)
         a->pick[1]=a->route[a->leg];
         a->stage=a->pick[1]/KF_CREW;
     }
+    a->settled=false;
     kf_bout_init(&a->bout,a->pick[0],a->pick[1],a->stage,
                  kf_seconds[a->save.setting[TIME_LIMIT]],a->mode==TRAINING,
                  kf_random(&a->seed));
@@ -88,6 +96,7 @@ static void start_game(kf_arcade *a)
 void kf_start(kf_arcade *a,kf_mode mode,int one,int two,int stage)
 {
     a->mode=mode;
+    a->difficulty=a->save.setting[DIFFICULTY];
     a->leg=a->score=a->continues=a->earned=0;
     a->rank=-1;
     a->wins[0]=a->wins[1]=0;
@@ -123,16 +132,24 @@ void kf_demo(kf_arcade *a)
     enter(a,DEMO);
 }
 
+static void retry(kf_arcade *a)
+{
+    if (a->continues<9999) ++a->continues;
+    a->score=a->score*3/4;
+}
+
 static void result(kf_arcade *a)
 {
     int winner=a->bout.result;
+    a->settled=true;
+    if (a->mode==ARCADE && winner==1) retry(a);
     ++a->wins[winner];
     a->earned=0;
     if (a->mode==ARCADE && winner==0) {
         kf_actor *p=a->bout.p;
         int base=1000+p->life+50*p->best_combo+10*(a->bout.clock/KF_HZ);
         if (p->life==kf_cast[p->id].life) base+=1500;
-        a->earned=base*(3+a->save.setting[DIFFICULTY])/4;
+        a->earned=base*(3+a->difficulty)/4;
         a->score+=a->earned;
         if (a->leg==KF_LADDER-1) {
             char tag[KILIX_SCORE_NAME_MAX+1]={0};
@@ -140,13 +157,25 @@ static void result(kf_arcade *a)
             for(unsigned j=0;id[j] && j<KILIX_SCORE_NAME_MAX;++j)
                 tag[j]=(char)(id[j]-'a'+'A');
             a->rank=kilix_score_table_insert(&a->save.table,tag,(uint64_t)a->score,
-                    (uint32_t)a->pick[0],(uint32_t)a->save.setting[DIFFICULTY]);
+                    (uint32_t)a->pick[0],(uint32_t)a->difficulty);
             a->save.clears |= 1u<<a->pick[0];
             a->dirty=true;
         }
     }
-    play(a,S_VICTORY);
-    enter(a,RESULTS);
+}
+
+static void leave(kf_arcade *a,kf_screen destination)
+{
+    bool clear=a->settled && a->bout.result==0 && a->leg==KF_LADDER-1;
+    if (a->mode==ARCADE && !clear &&
+        (a->screen!=FACEOFF || a->leg || a->continues)) {
+        a->previous=a->screen;
+        a->destination=destination;
+        enter(a,LEAVE_RUN);
+        return;
+    }
+    if (destination==SELECT) a->choosing=0;
+    enter(a,destination);
 }
 
 static void select_fighter(kf_arcade *a,int dx,int dy,bool ok,bool back)
@@ -201,13 +230,22 @@ static void arena(kf_arcade *a,const kf_keys key[2],unsigned tap)
         return;
     }
     kf_bout *b=&a->bout;
-    int d=a->save.setting[DIFFICULTY];
+    int d=a->mode==ARCADE?a->difficulty:a->save.setting[DIFFICULTY];
     kf_keys input[2]={key[0],key[1]};
     if (demo) {
         input[0]=kf_cpu_input(b,0,2);
         input[1]=kf_cpu_input(b,1,2);
     } else if (a->mode==TRAINING) {
-        if (tap & RESET) { start_game(a); return; }
+        if (tap & RESET) {
+            start_game(a);
+            unsigned direction=key[0].held|tap;
+            if (direction&(LEFT|RIGHT)) {
+                int x=(direction&RIGHT)?KF_RIGHT:KF_LEFT+88;
+                b->p[0].x=(x-88)*KF_UNIT;
+                b->p[1].x=x*KF_UNIT;
+            }
+            return;
+        }
         if (tap & MODE) { a->dummy=(kf_dummy)cycle((int)a->dummy+1,DUMMY_COUNT); play(a,S_CURSOR); }
         if (tap & BOXES) a->boxes=!a->boxes;
         input[1]=(kf_keys){0};
@@ -219,9 +257,11 @@ static void arena(kf_arcade *a,const kf_keys key[2],unsigned tap)
     a->last[1]=input[1];
     kf_bout_step(b,input);
     a->sounds|=b->sounds;
+    if (!demo && !a->settled && (b->phase==FINISH || b->phase==COMPLETE) &&
+        kd_winner(&b->rounds)>=0) result(a);
     if (b->phase==COMPLETE) {
         if (demo) enter(a,TITLE);
-        else result(a);
+        else { play(a,S_VICTORY); enter(a,RESULTS); }
     }
 }
 
@@ -230,7 +270,7 @@ void kf_step(kf_arcade *a,const kf_keys keys[2])
     a->sounds=0;
     ++a->tick;
     if (a->age < 10000000) ++a->age;
-    unsigned tap=keys[0].tap | keys[1].tap;
+    unsigned tap=kf_menu_taps(keys,&a->menu_delay);
     int dx=((tap&RIGHT)!=0)-((tap&LEFT)!=0);
     int dy=((tap&DOWN)!=0)-((tap&UP)!=0);
     bool ok=(tap & (OK|HAND))!=0;
@@ -283,7 +323,7 @@ void kf_step(kf_arcade *a,const kf_keys keys[2])
         }
         break;
     case FACEOFF:
-        if (back) { enter(a,SELECT); play(a,S_BACK); }
+        if (back) { leave(a,SELECT); play(a,S_BACK); }
         else if (ok || a->age>=KF_MATCH_INTRO) enter(a,ARENA);
         break;
     case BREAK:
@@ -293,20 +333,27 @@ void kf_step(kf_arcade *a,const kf_keys keys[2])
             a->previous=BREAK;
             if (a->cursor==1) { a->page=0; enter(a,GUIDE); }
             else if (a->cursor==2) enter(a,OPTIONS);
-            else if (a->cursor==3) start_game(a);
-            else menu_back(a);
+            else if (a->cursor==3) {
+                if (a->settled) { enter(a,RESULTS); break; }
+                if (a->mode==ARCADE && (a->bout.phase!=INTRO || a->bout.round>1)) retry(a);
+                start_game(a);
+            } else leave(a,TITLE);
+        }
+        break;
+    case LEAVE_RUN:
+        if (back || (ok && !a->cursor)) enter(a,a->previous);
+        else if (ok) {
+            a->choosing=0;
+            enter(a,a->destination);
         }
         break;
     case RESULTS:
-        if (back || (ok && a->cursor==2)) menu_back(a);
+        if (back || (ok && a->cursor==2)) leave(a,TITLE);
         else if (ok) {
             play(a,S_CONFIRM);
-            if (a->cursor==1) { a->choosing=0; enter(a,SELECT); break; }
-            if (a->mode==ARCADE) {
-                if (a->bout.result!=0) {
-                    ++a->continues;
-                    a->score=a->score*3/4;
-                } else if (a->leg+1<KF_LADDER) ++a->leg;
+            if (a->cursor==1) { leave(a,SELECT); break; }
+            if (a->mode==ARCADE && a->bout.result==0) {
+                if (a->leg+1<KF_LADDER) ++a->leg;
                 else { kf_start(a,ARCADE,a->pick[0],0,0); break; }
             }
             start_game(a);

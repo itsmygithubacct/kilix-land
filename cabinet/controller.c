@@ -104,6 +104,17 @@ void kf_input_pad(kf_input *in,const kittyin_gamepad_event *e)
     }
 }
 
+unsigned kf_menu_taps(const kf_keys keys[2],int *delay)
+{
+    unsigned tap=keys[0].tap|keys[1].tap;
+    if (*delay>0) {
+        --*delay;
+        if (((tap|keys[0].held|keys[1].held)&(HAND|FOOT)) && *delay<8) *delay=8;
+        tap&=~(unsigned)(HAND|FOOT);
+    }
+    return tap;
+}
+
 void kf_input_read(kf_input *in,kf_keys keys[2],bool match,bool paused,bool local)
 {
     for (int i=0;i<2;++i) {
