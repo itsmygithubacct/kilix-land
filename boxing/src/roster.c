@@ -107,7 +107,7 @@ kb_action kb_pose(const kb_boxer *p,int age)
 const char *kb_notice(const kb_boxer *p)
 {
     static const char *const text[]={"","","Counter","Parry","Slip","Guard break",
-                                     "Catch breath","Ready","Combo"};
+                                     "Catch breath","Ready","Combo","Need full power"};
     return p->notice==STRUCK?kb_shots[p->last].name:text[p->notice];
 }
 

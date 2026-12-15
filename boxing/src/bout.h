@@ -30,7 +30,7 @@ typedef enum kb_cue {
 } kb_cue;
 typedef enum kb_text {
     NOTHING, STRUCK, COUNTERED, CLEAN_BLOCK, CLEAN_DODGE, BROKEN,
-    EXHAUSTED, CHARGED, COMBINATION
+    EXHAUSTED, CHARGED, COMBINATION, NEED_POWER
 } kb_text;
 typedef struct kb_card {
     const char *call, *ending;

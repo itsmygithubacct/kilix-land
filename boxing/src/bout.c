@@ -98,7 +98,10 @@ static void consume(kb_match *m,int i)
         kb_move move=(kb_move)cmd.id;
         if (!chain(p,move)) continue;
         kd_take(&p->queue,n);
-        if (move==SPECIAL && p->power<KB_POWER) return;
+        if (move==SPECIAL && p->power<KB_POWER) {
+            announce(p,NEED_POWER);
+            return;
+        }
         int cost=kb_shots[move].cost;
         if (p->gas<cost) {
             announce(p,EXHAUSTED);
@@ -198,7 +201,7 @@ typedef struct contact {
     verdict what;
     kb_move move,kind;
     bool counter;
-    int damage;
+    int damage,x,distance;
 } contact;
 
 /* Sample both active gloves before applying either result. Trades, including
@@ -208,9 +211,9 @@ static contact sample(const kb_match *m,int i)
     const kb_boxer *p=m->p+i,*d=m->p+1-i;
     kb_move move=p->move,kind=kb_kind(p);
     const kb_shot *shot=kb_shots+move;
-    contact c={.move=move,.kind=kind};
+    contact c={.move=move,.kind=kind,.x=p->x,.distance=abs(p->x-d->x)};
     if (!move || p->spent || kd_frame(shot->time,(unsigned)p->elapsed)!=KD_ACTIVE ||
-        abs(p->x-d->x)>kb_reach(p,move)) return c;
+        c.distance>kb_reach(p,move)) return c;
     bool body=kind==BODY;
     if ((!body && kind!=UPPER && d->bent) ||
         (d->lean && !body && kind!=HOOK)) {
@@ -243,12 +246,12 @@ static void stop_action(kb_boxer *p,int stun)
     p->high=p->low=p->bent=false;
 }
 
-static void apply(kb_match *m,int i,contact c)
+static void receive(kb_match *m,int i,contact c)
 {
     if (c.what==MISSED) return;
     int j=1-i,dir=i?-1:1;
     kb_boxer *p=m->p+i,*d=m->p+j;
-    kb_stats *a=m->cards[m->round].stats+i,*b=m->cards[m->round].stats+j;
+    kb_stats *b=m->cards[m->round].stats+j;
     const kb_shot *s=kb_shots+c.move;
     p->spent=true;
     m->last_side=i;
@@ -263,7 +266,7 @@ static void apply(kb_match *m,int i,contact c)
     }
     int force=c.move==SPECIAL?4:c.move==STRAIGHT?1:2;
     kb_fx *f=m->fx+j;
-    *f=(kb_fx){.x=p->x,.distance=abs(p->x-d->x),.move=c.move,
+    *f=(kb_fx){.x=c.x,.distance=c.distance,.move=c.move,
                .time=13,.force=force,.color=0xffc534};
     if (c.what==BLOCKED || c.what==PARRIED) {
         b->guards++;
@@ -291,24 +294,10 @@ static void apply(kb_match *m,int i,contact c)
         if (m->freeze<3) m->freeze=3;
         return;
     }
-    p->connected=true;
-    p->last=c.move;
-    p->counter=0;
-    p->link=31;
-    p->combo++;
-    if (kb_roster[p->id].style==PRESSURE && p->combo>=2)
-        p->gas=kf_clamp(p->gas+25,0,KB_GAS);
-    if (p->combo>p->peak) p->peak=p->combo;
-    if (p->combo>a->best) a->best=p->combo;
-    a->landed++;
-    a->damage+=c.damage;
-    a->counters+=c.counter;
     if (c.counter) {
-        announce(p,COUNTERED);
         f->color=0xff6436;
         force++;
-    } else announce(p,p->combo>=2?COMBINATION:STRUCK);
-    if (c.move!=SPECIAL) build(m,p,7+c.damage/16+6*c.counter);
+    }
     build(m,d,c.damage/17);
     /* A slugger can finish a committed power swing through a light jab. */
     bool braced=kb_roster[d->id].style==SLUGGER && c.move==STRAIGHT &&
@@ -330,6 +319,31 @@ static void apply(kb_match *m,int i,contact c)
     if (force+3>m->freeze) m->freeze=force+3;
     if (3*force>m->shake) m->shake=3*force;
     sound(m,c.kind==BODY?BODY_HIT:c.move==STRAIGHT?LIGHT_HIT:HEAVY_HIT);
+}
+
+/* A trade interrupts both old strings. Only after both reactions are
+ * resolved does either attacker get credit for starting a new string. */
+static void credit(kb_match *m,int i,contact c)
+{
+    if (c.what!=HIT) return;
+    kb_boxer *p=m->p+i;
+    kb_stats *a=m->cards[m->round].stats+i;
+    p->connected=true;
+    p->last=c.move;
+    p->counter=0;
+    p->link=31;
+    p->combo++;
+    if (kb_roster[p->id].style==PRESSURE && p->combo>=2)
+        p->gas=kf_clamp(p->gas+25,0,KB_GAS);
+    if (p->combo>p->peak) p->peak=p->combo;
+    if (p->combo>a->best) a->best=p->combo;
+    a->landed++;
+    a->damage+=c.damage;
+    a->counters+=c.counter;
+    if (c.counter) {
+        announce(p,COUNTERED);
+    } else announce(p,p->combo>=2?COMBINATION:STRUCK);
+    if (c.move!=SPECIAL) build(m,p,7+c.damage/16+6*c.counter);
     if (c.move==SPECIAL || p->combo==3) sound(m,CROWD);
 }
 
@@ -458,7 +472,9 @@ static void live(kb_match *m,const kf_keys k[2])
     for (int i=0;i<2;i++) advance(m,i,k[i]);
     kd_separate(&m->p[0].x,&m->p[1].x,KB_GAP,KB_LOW,KB_HIGH);
     contact hits[2]={sample(m,0),sample(m,1)};
-    for (int i=0;i<2;i++) apply(m,i,hits[i]);
+    for (int i=0;i<2;i++) receive(m,i,hits[i]);
+    for (int i=0;i<2;i++) credit(m,i,hits[i]);
+    if (hits[0].damage>hits[1].damage) m->last_side=0;
     kd_separate(&m->p[0].x,&m->p[1].x,KB_GAP,KB_LOW,KB_HIGH);
     for (int i=0;i<2;i++) {
         kb_boxer *p=m->p+i;

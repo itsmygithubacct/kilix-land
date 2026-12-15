@@ -49,12 +49,47 @@ static void test_gloves(void)
         assert(far.p[1].hp==far.p[1].max_hp);
     }
     kb_match m=setup();
+    m.p[0].power=KB_POWER-1;
     kb_step(&m,keys[SPECIAL],none);
-    assert(!m.p[0].move);
+    assert(!m.p[0].move && m.p[0].power==KB_POWER-1);
+    assert(m.p[0].notice_time && !strcmp(kb_notice(&m.p[0]),"Need full power"));
     m.p[0].gas=20;
     kb_step(&m,keys[REAR],none);
     assert(m.p[0].notice==EXHAUSTED && !m.p[0].move);
     puts("PASS five punches, signature, range, whiffs and stamina costs");
+}
+
+static void test_trades(void)
+{
+    for (int id=0;id<KF_COUNT;id++) {
+        kb_match m[2];
+        for (int side=0;side<2;side++) {
+            kb_start(m+side,id,id,3,30,KB_SEED);
+            kb_stats *stats=m[side].cards[0].stats;
+            for (int t=0;t<600 && stats[side].landed<3;t++) {
+                unsigned jab=t%22==0?HAND:0;
+                kf_keys a={RIGHT,!stats[0].landed || side==0?jab:0};
+                kf_keys b={LEFT,!stats[1].landed || side==1?jab:0};
+                kb_step(m+side,a,b);
+                if (stats[side].landed==1 && m[side].sounds&(1u<<LIGHT_HIT)) {
+                    kb_boxer *p=m[side].p;
+                    assert(stats[1-side].landed==1 && p[0].hp==p[1].hp);
+                    assert(p[0].combo==1 && p[1].combo==1 && p[0].link==p[1].link);
+                    assert(p[0].gas==p[1].gas && p[0].power==p[1].power);
+                    assert(p[0].stun==p[1].stun && p[0].notice==p[1].notice);
+                    assert(m[side].fx[0].distance==m[side].fx[1].distance);
+                }
+            }
+            assert(stats[side].landed==3 && stats[1-side].landed==1);
+        }
+        for (int side=0;side<2;side++) {
+            kb_boxer *a=&m[0].p[side],*b=&m[1].p[1-side];
+            assert(a->hp==b->hp && a->power==b->power && a->gas==b->gas);
+            assert(a->combo==b->combo && a->link==b->link && a->peak==b->peak);
+            assert(m[0].cards[0].stats[side].damage==m[1].cards[0].stats[1-side].damage);
+        }
+    }
+    puts("PASS mirrored trades and follow-up stamina, damage and streaks for all boxers");
 }
 
 static void test_defense(void)
@@ -199,6 +234,7 @@ static void test_decisions(void)
 int main(void)
 {
     test_gloves();
+    test_trades();
     test_defense();
     test_timing();
     test_count();
