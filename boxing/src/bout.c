@@ -88,7 +88,7 @@ static void consume(kb_match *m,int i)
                 p->step=8;
                 p->rush=cmd.context==RIGHT?1:-1;
                 sound(m,STEP_IN);
-            } else p->lean=16;
+            } else p->lean=KB_SLIP;
             p->step_lock=27;
             p->gas-=65;
             p->rest=14;
@@ -126,6 +126,13 @@ static void countdown(int *n)
     if (*n>0) --*n;
 }
 
+static const int advance_step[KB_MOVES]={0,2,4,2,2,2,6};
+
+int kb_start_reach(const kb_boxer *p,kb_move move)
+{
+    return kb_reach(p,move)+4*advance_step[move];
+}
+
 static void advance(kb_match *m,int i,kf_keys k)
 {
     kb_boxer *p=m->p+i;
@@ -156,8 +163,7 @@ static void advance(kb_match *m,int i,kf_keys k)
         const kb_shot *s=kb_shots+p->move;
         if (p->elapsed+2==s->time.startup) sound(m,SWISH);
         if (p->elapsed>=s->time.startup-4 && p->elapsed<s->time.startup) {
-            const int step[]={0,2,4,2,2,2,6};
-            p->x+=forward*step[p->move];
+            p->x+=forward*advance_step[p->move];
         }
         p->guard_time=0;
         return;

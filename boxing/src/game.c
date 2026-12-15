@@ -91,7 +91,7 @@ void kb_fight(kb_game *g)
 {
     kb_match *m=&g->match;
     bool school=g->mode==PRACTICE && g->lesson==SCHOOL;
-    if (school) kb_lesson_start(g,0);
+    if (school) kb_lesson_start(g,g->school.index==KB_CLASSES?0:g->school.index);
     else kb_start(m,g->fighter[0],g->fighter[1],g->rounds,kb_seconds[g->length],
                   kf_random(&g->rng));
     m->level=kb_difficulty(g);

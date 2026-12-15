@@ -14,10 +14,9 @@ const char *const kb_drill_hint[]={
 };
 const char *const kb_dummy[]={"Stand","Guard high","Guard low","Jabs","Body shots","Fight back"};
 const char *const kb_marks[]={"","Good","Perfect","Early","Late","Try again","Counter"};
-const char *const kb_commands[]={"","F","G","H","S + F","W + H","R + H"};
-const char *const kb_defend[]={"R   Guard high","S + R   Guard low","S   Duck","W   Slip"};
+const char *const kb_defend[]={"Guard high","Guard low","Duck","Slip"};
 const int kb_goals[KB_DRILLS][3]={
-    {1000,2500,4800},{1200,3100,5600},{1200,2900,5100},{700,1750,3400}
+    {1000,2500,9000},{1200,3100,5600},{1200,2900,5100},{700,1750,3400}
 };
 
 int kb_medal(int lesson,int score)

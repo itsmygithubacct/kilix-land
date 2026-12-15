@@ -20,7 +20,7 @@ void kb_face(kf_paint *v,int id,int side,int x,int y,int size);
 void kb_object(kf_paint *v,int id,int x,int base,int height);
 void kb_shadow(kf_paint *v,int x,int y,int rx);
 void kb_star(kf_paint *v,int x,int y,int r,unsigned color);
-void kb_lane(kf_paint *v,int x,int y,int w,int cursor,int span,int window,bool pressed);
+void kb_lane(kf_paint *v,int x,int y,int w,int cursor,int span,int early,int late,bool pressed);
 void kb_bar(kf_paint *v,int x,int y,int w,int h,int value,int limit,unsigned color,bool reverse);
 void kb_label(kf_paint *v,int align,int x,int y,int height,int width,unsigned color,const char *s);
 void kb_particles(kf_paint *v,int x,int y,int age,int force,int dir,unsigned color);

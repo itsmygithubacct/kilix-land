@@ -33,7 +33,7 @@ bool kb_preview(kf_paint *v,const char *directory)
     for (int i=0;i<KB_DRILLS;i++) {
         kb_begin_drill(&g,(kb_lesson)i);
         tap(&g,OK);
-        int show=i==ROPE?273:289;
+        int show=i==DEFENSE?45:i==ROPE?273:289;
         for (int t=0;t<show;t++) {
             kb_gym *d=&g.gym;
             unsigned key=0;
@@ -48,6 +48,10 @@ bool kb_preview(kf_paint *v,const char *directory)
             tap(&g,key);
         }
         FRAME(drills[i]);
+        if (i==DEFENSE) {
+            for (int t=0;t<12;++t) kb_update(&g,(kf_keys){GUARD,t?0:GUARD},(kf_keys){0});
+            FRAME("defense-counter");
+        }
     }
     while (g.screen==TRAIN) {
         const unsigned defense[]={GUARD,GUARD|DOWN,DOWN,UP};
@@ -109,6 +113,11 @@ bool kb_preview(kf_paint *v,const char *directory)
     g.match.remaining=1;
     while (g.match.phase==LIVE) tap(&g,0);
     FRAME("corner");
+    g.layout[0]=KF_PAD;
+    g.match.choice[0]=WATER;
+    g.match.choice[1]=PLAN;
+    FRAME("corner-alternate");
+    g.layout[0]=KF_DEFAULT;
     g.mode=PRACTICE;
     g.lesson=SPARRING;
     g.ranges=true;
@@ -118,6 +127,12 @@ bool kb_preview(kf_paint *v,const char *directory)
     FRAME("training");
     tap(&g,OK);
     FRAME("school");
+    tap(&g,HAND);
+    for (int t=0;t<21;++t) tap(&g,0);
+    FRAME("school-miss");
+    for (int t=0;t<42 && !kb_jab_in_range(&g);++t)
+        kb_update(&g,(kf_keys){RIGHT,0},(kf_keys){0});
+    FRAME("school-ready");
     kb_lesson_start(&g,6);
     for (int t=0;t<66;t++) tap(&g,0);
     FRAME("coach");

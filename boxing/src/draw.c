@@ -80,14 +80,15 @@ void kb_bar(kf_paint *v,int x,int y,int w,int h,int value,int limit,unsigned col
     if (fill>2) kf_box(v,at+(reverse?0:fill-2),y,2,h,IVORY,207);
 }
 
-void kb_lane(kf_paint *v,int x,int y,int w,int cursor,int span,int window,bool pressed)
+void kb_lane(kf_paint *v,int x,int y,int w,int cursor,int span,int early,int late,bool pressed)
 {
-    int band=window*w/(2*span);
+    int left=early*w/(2*span),right=late*w/(2*span);
     int p=x+w/2+cursor*w/(2*span);
     kf_box(v,x-4,y-4,w+8,29,DEEP,255);
     kf_box(v,x,y,w,21,0x3a4561,255);
-    kf_box(v,x+w/2-band,y,2*band,21,0x148a72,255);
-    kf_box(v,x+w/2-band/3,y,band*2/3,21,MINT,255);
+    kf_box(v,x+w/2-left,y,left+right+1,21,0x148a72,255);
+    kf_box(v,x+w/2-left/3,y,left/3+right/3+1,21,MINT,255);
+    if (!late) kf_box(v,x+w/2-1,y-4,3,29,PAPER,255);
     for (int i=0;i<=20;i++)
         kf_box(v,x+w*i/20-1,y,2,i%5?4:8,PAPER,144);
     kf_box(v,p-5,y-5,11,31,DEEP,255);
@@ -264,7 +265,8 @@ static void player(kf_paint *v,const kb_game *g,int side)
     kb_move move=p->brain.tell?p->brain.plan:p->move;
     int startup=kb_shots[move].time.startup;
     int left=p->brain.tell?p->brain.tell+startup:startup-p->elapsed;
-    if (g->save.setting[ASSIST] && !p->stun && move && move!=STRAIGHT && left>0) {
+    bool opponent=side || g->mode==LOCAL || g->mode==ATTRACT;
+    if (opponent && g->save.setting[ASSIST] && !p->stun && move && move!=STRAIGHT && left>0) {
         kb_move kind=move==SPECIAL?kb_roster[p->id].finisher:move;
         int y=kf_clamp(feet-height-33,m->spar && g->lesson==SCHOOL?129:119,176);
         unsigned color=kind==BODY?MINT:BRASS;
@@ -305,8 +307,13 @@ static void boxer_hud(kf_paint *v,const kb_game *g,int i)
     kf_slab(v,ox,472,336,3,i?1:-1,color,252);
     bool full=p->power==KB_POWER;
     kb_label(v,align,i?941:19,483,19,238,full?BRASS:PAPER,kb_roster[p->id].call);
-    if (full) kf_type(v,i?ALIGN_LEFT:ALIGN_RIGHT,i?656:305,485,15,BRASS,
-        !i?"R + H":g->mode==LOCAL?"I + L":"Ready");
+    if (full) {
+        const kf_labels *k=kf_controls(g->layout[i],i);
+        char command[24];
+        snprintf(command,sizeof command,"%s + %s",k->guard,k->art);
+        kf_type(v,i?ALIGN_LEFT:ALIGN_RIGHT,i?656:305,485,15,BRASS,
+                (i && g->mode!=LOCAL) || g->mode==ATTRACT?"Ready":command);
+    }
     else kf_type(v,i?ALIGN_LEFT:ALIGN_RIGHT,i?656:305,486,13,DIM,"Power");
     kb_bar(v,i?649:19,510,292,14,p->power,KB_POWER,full?BRASS:0xff9c3d,i!=0);
     if (p->notice_time && m->phase==LIVE) {
@@ -325,32 +332,47 @@ static void school_hud(kf_paint *v,const kb_game *g)
 {
     const kb_school *s=&g->school;
     int n=s->index;
+    const kf_labels *k=kf_controls(g->layout[0],0);
+    char prompt[112];
     if (n==KB_CLASSES) {
         kf_box(v,0,86,960,377,DEEP,164);
         kf_slab(v,161,160,610,213,27,DEEP,239);
         kb_label(v,CENTER,480,194,40,552,BRASS,"School complete");
         for (int i=0;i<KB_CLASSES;i++) kb_star(v,312+48*i,273,19,BRASS);
         kb_label(v,CENTER,480,320,18,550,PAPER,"Try a timed drill or take on a sparring partner.");
-        kb_label(v,CENTER,480,482,17,263,BRASS,"Enter   Training gym");
-        kb_label(v,CENTER,480,510,14,270,PAPER,"T   Repeat lessons");
+        snprintf(prompt,sizeof prompt,"%s   Training gym",k->ok);
+        kb_label(v,CENTER,480,482,17,263,BRASS,prompt);
+        snprintf(prompt,sizeof prompt,"%s   Repeat lessons",k->reset);
+        kb_label(v,CENTER,480,510,14,270,PAPER,prompt);
         return;
     }
-    const char *hint=kb_instructions[n];
     bool signal=false;
-    if (n==6) {
-        const kb_boxer *other=g->match.p+1;
-        if (s->slipped) { hint="F   Counter now!"; signal=true; }
-        else if ((other->brain.tell && other->brain.tell<6) ||
-                 (other->move && other->elapsed<kb_shots[REAR].time.startup)) {
-            hint="W   Slip now!";
-            signal=true;
-        }
+    switch (n) {
+    case 0:
+        signal=kb_jab_in_range(g);
+        if (signal) snprintf(prompt,sizeof prompt,"Now tap %s to jab",k->hand);
+        else snprintf(prompt,sizeof prompt,"%sHold %s to move closer",
+                      s->miss?"Too far!   ":"",k->right);
+        break;
+    case 1: snprintf(prompt,sizeof prompt,"Jab with %s. Tap %s as it lands for a one-two.",k->hand,k->foot); break;
+    case 2: snprintf(prompt,sizeof prompt,"Beat a high guard. Hold %s and tap %s.",k->down,k->hand); break;
+    case 3: snprintf(prompt,sizeof prompt,"Catch a duck. Hold %s and tap %s up close.",k->up,k->art); break;
+    case 4: snprintf(prompt,sizeof prompt,"Hold %s to block the high punch.",k->guard); break;
+    case 5: snprintf(prompt,sizeof prompt,"Hold %s and %s to block the body shot.",k->down,k->guard); break;
+    case 6:
+        if (s->slipped) { snprintf(prompt,sizeof prompt,"%s   Counter now!",k->hand); signal=true; }
+        else if (kb_slip_cue(g)) { snprintf(prompt,sizeof prompt,"%s   Slip now!",k->up); signal=true; }
+        else if (g->match.p[1].brain.tell) snprintf(prompt,sizeof prompt,"Get ready to slip");
+        else snprintf(prompt,sizeof prompt,"Wait for the cue, then tap %s.",k->up);
+        break;
+    default: snprintf(prompt,sizeof prompt,"Full power! Hold %s and tap %s for your signature.",k->guard,k->art); break;
     }
-    if (s->praise) hint=n==KB_CLASSES-1?"All eight lessons complete":"Good work!";
+    if (s->praise) snprintf(prompt,sizeof prompt,"%s",n==KB_CLASSES-1?"All eight lessons complete":"Good work!");
     kf_slab(v,212,89,526,38,10,DEEP,237);
-    kb_label(v,CENTER,480,99,18,500,signal||s->praise?MINT:IVORY,hint);
+    kb_label(v,CENTER,480,99,18,500,signal||s->praise?MINT:IVORY,prompt);
     kb_label(v,CENTER,480,481,17,270,BRASS,kb_class_names[n]);
-    kb_label(v,CENTER,480,509,14,270,PAPER,"V   Range    T   Retry");
+    snprintf(prompt,sizeof prompt,"%s   Range    %s   Retry",k->boxes,k->reset);
+    kb_label(v,CENTER,480,509,14,270,PAPER,prompt);
     for (int i=0;i<KB_CLASSES;i++)
         kb_star(v,385+i*27,460,9,i<n || (i==n && s->praise)?BRASS:i==n?IVORY:0x455475);
 }
@@ -381,22 +403,29 @@ static void hud(kf_paint *v,const kb_game *g)
         if (g->ranges) {
             for (int i=0;i<2;i++) {
                 int x=m->p[i].x,y=441+i*10;
-                int d=kb_reach(m->p+i,m->p[i].move?m->p[i].move:STRAIGHT);
-                kf_box(v,i?x-d:x,y,d,4,i?BLUE:RED,232);
-                kf_box(v,i?x-d:x+d,y-7,3,15,PAPER,250);
+                bool jab=school && !g->school.index;
+                int d=jab?kb_start_reach(m->p+i,STRAIGHT):
+                      kb_reach(m->p+i,m->p[i].move?m->p[i].move:STRAIGHT);
+                unsigned color=jab && kb_jab_in_range(g)?MINT:i?BLUE:RED;
+                kf_box(v,i?x-d:x,y,d,4,color,232);
+                kf_box(v,i?x-d:x+d,y-7,3,15,jab?color:PAPER,250);
+                if (jab) kf_box(v,m->p[1].x-2,y-9,4,20,PAPER,255);
                 if (school) break;
             }
         }
         if (school) { school_hud(v,g); return; }
-        snprintf(s,sizeof s,"M  %s",kb_dummy[g->dummy]);
+        const kf_labels *k=kf_controls(g->layout[0],0);
+        snprintf(s,sizeof s,"%s  %s",k->mode,kb_dummy[g->dummy]);
         kb_label(v,CENTER,480,482,17,270,BRASS,s);
-        kb_label(v,CENTER,480,510,14,270,PAPER,"V  Range   T  Reset");
+        snprintf(s,sizeof s,"%s  Range   %s  Reset",k->boxes,k->reset);
+        kb_label(v,CENTER,480,510,14,270,PAPER,s);
     } else if (g->mode==ATTRACT) {
         kb_label(v,CENTER,480,485,18,247,BRASS,"Ringside demo");
         kb_label(v,CENTER,480,511,14,248,PAPER,"Press a key to play");
     } else {
         kb_label(v,CENTER,480,483,17,240,PAPER,kb_venues[g->venue]);
-        kb_label(v,CENTER,480,510,13,247,DIM,"Esc  Menu   /   F1  Moves");
+        kb_label(v,CENTER,480,510,13,247,DIM,g->layout[0]==KF_PAD?
+                 "Start   Menu":"Esc  Menu   /   F1  Moves");
     }
 }
 
@@ -420,9 +449,11 @@ static void count_panel(kf_paint *v,const kb_game *g)
             continue;
         }
         bool cpu=g->mode==ATTRACT || (i && g->mode!=LOCAL);
-        const char *prompt=cpu?"CPU recovery":i?"Tap J in green":"Tap F in green";
-        kb_label(v,CENTER,x,448,19,372,i?BLUE:0xff6565,prompt);
-        kb_lane(v,x-169,480,338,kb_count_cursor(m),KB_COUNT_BEAT/2,kb_count_window(p),p->attempt==beat);
+        const kf_labels *k=kf_controls(g->layout[i],i);
+        snprintf(n,sizeof n,"Tap %s in green",k->hand);
+        kb_label(v,CENTER,x,448,19,372,i?BLUE:0xff6565,cpu?"CPU recovery":n);
+        int window=kb_count_window(p);
+        kb_lane(v,x-169,480,338,kb_count_cursor(m),KB_COUNT_BEAT/2,window,window,p->attempt==beat);
         for (int j=0;j<p->target;j++)
             kb_star(v,x-p->target*14+14+j*28,520,11,j<p->rise?BRASS:0x485879);
     }
@@ -452,11 +483,15 @@ static void corner_panel(kf_paint *v,const kb_game *g)
             kb_rect r=kb_treatment(i,j);
             bool selected=m->choice[i]==j;
             kf_slab(v,r.x,r.y,r.w,r.h,10,selected?BRASS:DEEP,255);
-            kb_label(v,CENTER,r.x+r.w/2+5,r.y+10,20,197,selected?DEEP:PAPER,kb_corners[j]);
+            if (selected) kf_type(v,CENTER,r.x+r.w/2+5,r.y+10,kc_fit(20,197,kb_corners[j]),
+                                  DEEP,kb_corners[j]);
+            else kb_label(v,CENTER,r.x+r.w/2+5,r.y+10,20,197,PAPER,kb_corners[j]);
         }
         kb_label(v,CENTER,cx,367,15,391,IVORY,kb_breaks[m->choice[i]]);
+        const kf_labels *k=kf_controls(g->layout[i],i);
+        snprintf(s,sizeof s,"%s / %s    %s   Confirm",k->up,k->down,k->hand);
         kb_label(v,CENTER,cx,404,18,390,p->ready?MINT:BRASS,p->ready?"Ready":
-                 i?(g->mode==LOCAL?"Arrows   J   Confirm":"CPU corner"):"W / S   F   Confirm");
+                 (i && g->mode!=LOCAL) || g->mode==ATTRACT?"CPU corner":s);
     }
     const kb_judge *judge=m->cards[m->round].judge;
     snprintf(s,sizeof s,"Judges    %d-%d    /    %d-%d    /    %d-%d",

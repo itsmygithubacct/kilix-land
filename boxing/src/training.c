@@ -98,7 +98,7 @@ static void gear(kf_paint *v,const kb_game *g)
     }
 }
 
-static void sequence(kf_paint *v,const kb_gym *d)
+static void sequence(kf_paint *v,const kb_gym *d,const kf_labels *k)
 {
     int x=751;
     kb_label(v,CENTER,x,117,17,316,BRASS,"Bag combination");
@@ -108,30 +108,49 @@ static void sequence(kf_paint *v,const kb_gym *d)
         bool current=i==d->cursor;
         unsigned ink=current?DEEP:i<d->cursor?MINT:IVORY;
         kf_slab(v,605,y,284,36,10,current?BRASS:NAVY,255);
-        kf_type(v,ALIGN_LEFT,625,y+9,18,ink,kb_commands[move]);
+        const char *prefix=move==BODY?k->down:move==UPPER?k->up:NULL;
+        const char *punch=move==REAR?k->foot:move==HOOK || move==UPPER?k->art:k->hand;
+        char command[24];
+        snprintf(command,sizeof command,"%s%s%s",prefix?prefix:"",prefix?" + ":"",punch);
+        kf_type(v,ALIGN_LEFT,625,y+9,kc_fit(18,103,command),ink,command);
         kf_type(v,ALIGN_RIGHT,876,y+9,18,ink,kb_shots[move].name);
     }
     kb_label(v,CENTER,x,374,17,296,PAPER,"Follow the gold row");
     kb_bar(v,621,407,258,10,d->period-d->tick,d->period,BRASS,false);
 }
 
-static void rhythm(kf_paint *v,const kb_gym *d)
+static void rhythm(kf_paint *v,const kb_gym *d,const kf_labels *k)
 {
     bool defense=d->lesson==DEFENSE,skip=d->lesson==ROPE;
-    int x=750;
-    bool rest=defense && !d->counter && d->tick>d->period/2;
-    const char *action=defense?(d->counter?"Punch back!":rest?"Reset":kb_defend[d->answer]):
-        skip?"Jump":d->beat%2?"G   Cross":"F   Jab";
+    int x=750,delta=d->tick-d->period/2;
+    bool rest=defense && !d->counter && delta>0;
+    char action[48],hint[64];
+    const char *cue=skip?"Up in green":"Hit in green";
+    if (defense) {
+        if (d->counter || rest) {
+            snprintf(action,sizeof action,"%s",rest?"Reset":"Punch back!");
+            cue=rest?"Watch for the next cue":"Any punch";
+            snprintf(hint,sizeof hint,"%s",rest?"Next defense":"Counter before time runs out");
+        } else {
+            const char *button=d->answer==3?k->up:d->answer==2?k->down:k->guard;
+            snprintf(action,sizeof action,"%s%s%s   %s",d->answer==1?k->down:"",
+                     d->answer==1?" + ":"",button,kb_defend[d->answer]);
+            cue=d->answer==3?"Tap in green":"Hold through the line";
+            snprintf(hint,sizeof hint,"Impact at the white line");
+        }
+    } else if (skip) {
+        snprintf(action,sizeof action,"Jump");
+        snprintf(hint,sizeof hint,"Tap %s",k->up);
+    } else {
+        snprintf(action,sizeof action,"%s   %s",d->beat%2?k->foot:k->hand,d->beat%2?"Cross":"Jab");
+        snprintf(hint,sizeof hint,"%s / %s",k->hand,k->foot);
+    }
     kb_label(v,CENTER,x,123,18,300,BRASS,defense?"Read the coach":skip?"Clear the rope":"Alternate hands");
     kb_label(v,CENTER,x,179,36,300,IVORY,action);
-    if (defense) {
-        const char *cmd=d->counter?"Any punch":rest?"Watch for the next cue":"Match the cue";
-        kb_label(v,CENTER,x,254,17,306,d->counter?MINT:DIM,cmd);
-    } else {
-        kb_label(v,CENTER,x,254,17,300,MINT,skip?"Up in green":"Hit in green");
-    }
-    kb_lane(v,x-140,300,280,d->tick-d->period/2,d->period/2,kb_window(d),d->attempted);
-    const char *hint=skip?"W or Up arrow":defense?"Time your guard":"F / G   or   J / K";
+    kb_label(v,CENTER,x,254,17,306,rest?DIM:MINT,cue);
+    if (d->counter) kb_bar(v,x-140,300,280,21,d->counter,30,MINT,false);
+    else if (rest) kb_bar(v,x-140,300,280,21,d->tick,d->period,DIM,false);
+    else kb_lane(v,x-140,300,280,delta,d->period/2,kb_window(d),defense?0:kb_window(d),d->attempted);
     kb_label(v,CENTER,x,375,19,296,PAPER,hint);
 }
 
@@ -143,8 +162,9 @@ void kb_drill_screen(kf_paint *v,const kb_game *g)
     gear(v,g);
     kf_slab(v,556,94,368,350,16,DEEP,233);
     kf_slab(v,556,94,5,350,16,BRASS,255);
-    if (d->lesson==HEAVY) sequence(v,d);
-    else rhythm(v,d);
+    const kf_labels *k=kf_controls(g->layout[0],0);
+    if (d->lesson==HEAVY) sequence(v,d,k);
+    else rhythm(v,d,k);
     kf_box(v,0,0,960,77,DEEP,240);
     kf_box(v,0,76,960,3,BRASS,255);
     kb_label(v,ALIGN_LEFT,26,10,17,332,BRASS,"Switchyard gym");
@@ -171,5 +191,6 @@ void kb_drill_screen(kf_paint *v,const kb_game *g)
     else snprintf(s,sizeof s,"%s at %d",kb_medals[medal+1],kb_goals[d->lesson][medal]);
     kb_label(v,CENTER,744,465,18,325,PAPER,s);
     kb_label(v,CENTER,281,465,18,493,PAPER,kf_cast[g->fighter[0]].name);
-    kb_footer(v,kb_drill_hint[d->lesson],"T   Restart     Esc   Menu");
+    snprintf(s,sizeof s,"%s   Restart     %s   Menu",k->reset,k->pause);
+    kb_footer(v,kb_drill_hint[d->lesson],s);
 }

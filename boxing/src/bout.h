@@ -8,7 +8,7 @@
 /* All timing in 60 Hz simulation ticks. Positive x points right. */
 enum { KB_SEED=0x27d12b77, KB_JUDGES=3, KB_ROUNDS=5, KB_GAS=1000,
        KB_POWER=100, KB_COUNT_BEAT=36, KB_GAP=164, KB_LOW=134, KB_HIGH=826,
-       KB_PUNCHES=HAND|FOOT|ART, KB_NO_WINNER=-1 };
+       KB_PUNCHES=HAND|FOOT|ART, KB_NO_WINNER=-1, KB_SLIP=16 };
 typedef enum kb_move {
     IDLE, STRAIGHT, REAR, HOOK, BODY, UPPER, SPECIAL, KB_MOVES
 } kb_move;
@@ -103,6 +103,7 @@ kf_keys kb_cpu(kb_match *m,int side,int level);
 kb_move kb_command(kf_keys k);
 kb_move kb_kind(const kb_boxer *p);
 int kb_reach(const kb_boxer *p,kb_move move);
+int kb_start_reach(const kb_boxer *p,kb_move move);
 int kb_height(int id);
 kb_action kb_pose(const kb_boxer *p,int age);
 const char *kb_notice(const kb_boxer *p);

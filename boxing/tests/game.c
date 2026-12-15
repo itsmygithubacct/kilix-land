@@ -215,6 +215,31 @@ static void perfect_run(int lesson)
     assert(g.dirty && (g.sounds&(1u<<NEW_BEST)));
 }
 
+static void defense_windows(void)
+{
+    const unsigned moves[]={GUARD,GUARD|DOWN,DOWN,UP};
+    for (int action=0;action<4;action++) {
+        kb_gym ready;
+        kb_train(&ready,DEFENSE,KB_SEED);
+        kb_work(&ready,(kf_keys){0,OK});
+        while (ready.beat<action) kb_work(&ready,(kf_keys){0});
+        assert(ready.answer==action);
+        int window=kb_window(&ready);
+        for (int offset=-window;offset<=window;offset++) {
+            kb_gym d=ready;
+            while (d.beat==action) {
+                int t=d.tick-d.period/2-offset;
+                unsigned hold=t>=0 && action!=3?moves[action]:0;
+                kb_work(&d,(kf_keys){hold,t==0?moves[action]:0});
+            }
+            assert(d.hits==ready.hits+(offset<=0));
+            assert(d.perfect==ready.perfect+(offset<=0));
+        }
+    }
+    assert(kb_medal(HEAVY,8999)==2 && kb_medal(HEAVY,9000)==3);
+    puts("PASS every highlighted defense tick, late presses and heavy bag targets");
+}
+
 static void training(void)
 {
     start();
@@ -244,6 +269,46 @@ static void training(void)
     puts("PASS four gym gold medals, counters, missed beats, restarts, pause and personal bests");
 }
 
+static void school_timing(void)
+{
+    start();
+    click(HOME,3);
+    click(GYM,SCHOOL);
+    for (int id=0;id<KF_COUNT;++id) {
+        g.fighter[0]=id;
+        for (int gap=KB_GAP;gap<=320;++gap) {
+            kb_lesson_start(&g,0);
+            g.match.p[1].x=g.match.p[0].x+gap;
+            bool ready=kb_jab_in_range(&g);
+            press(HAND);
+            idle(8);
+            assert(ready==(g.school.praise>0));
+            assert(ready==(g.school.miss==0));
+        }
+    }
+    int possible=0;
+    for (int tick=37;tick<80;++tick) {
+        kb_lesson_start(&g,6);
+        idle(tick);
+        bool cue=kb_slip_cue(&g);
+        press(UP);
+        idle(80-tick);
+        assert(cue==g.school.slipped);
+        possible+=cue;
+    }
+    assert(possible==28);
+    kb_lesson_start(&g,5);
+    idle(13);
+    press(PAUSE);
+    click(PAUSED,1);
+    assert(g.screen==ARENA && g.school.index==5 && g.match.phase_time==0);
+    press(PAUSE);
+    click(PAUSED,3);
+    click(GYM,SCHOOL);
+    assert(g.screen==ARENA && g.school.index==5);
+    puts("PASS every jab distance, coach slip window, restart and session progress");
+}
+
 static void school(void)
 {
     start();
@@ -268,7 +333,7 @@ static void school(void)
                 case 3: if (!t) { held=UP; tap=ART; } break;
                 case 4: held=GUARD; break;
                 case 5: held=GUARD|DOWN; break;
-                case 6: if (t==65) tap=UP; else if (g.school.slipped) tap=HAND; break;
+                case 6: if (t==70) tap=UP; else if (g.school.slipped) tap=HAND; break;
                 case 7: if (!t) { held=GUARD; tap=ART; } break;
                 }
                 kb_update(&g,(kf_keys){held,tap},(kf_keys){0});
@@ -587,7 +652,9 @@ int main(void)
 {
     controls();
     sparring();
+    defense_windows();
     training();
+    school_timing();
     school();
     championship();
     highlight();

@@ -20,7 +20,7 @@ typedef struct kb_gym {
 
 extern const char *const kb_lessons[KB_GYM_ITEMS], *const kb_medals[4];
 extern const char *const kb_drill_hint[KB_GYM_ITEMS], *const kb_dummy[KB_DUMMIES];
-extern const char *const kb_marks[BONUS+1], *const kb_commands[KB_MOVES];
+extern const char *const kb_marks[BONUS+1];
 extern const char *const kb_defend[4];
 extern const int kb_goals[KB_DRILLS][3];
 int kb_medal(int lesson,int score);

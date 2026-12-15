@@ -26,7 +26,7 @@ typedef struct kb_save {
 } kb_save;
 enum { KB_BEFORE=96, KB_AFTER=36, KB_CLASSES=8 };
 typedef struct kb_school {
-    int index, praise;
+    int index, praise, miss;
     kb_move previous;
     bool slipped;
 } kb_school;
@@ -56,7 +56,9 @@ typedef struct kb_rect { int x,y,w,h; } kb_rect;
 extern const int kb_choices[KB_SETTINGS],kb_seconds[3];
 extern const char *const kb_settings[KB_SETTINGS],*const kb_levels[3];
 extern const char *const kb_home[8],*const kb_pause[4],*const kb_breaks[KB_BREAKS];
-extern const char *const kb_class_names[KB_CLASSES],*const kb_instructions[KB_CLASSES];
+extern const char *const kb_class_names[KB_CLASSES];
+bool kb_jab_in_range(const kb_game *g);
+bool kb_slip_cue(const kb_game *g);
 void kb_lesson_start(kb_game *g,int index);
 void kb_school_step(kb_game *g,kf_keys keys);
 void kb_capture(kb_game *g);

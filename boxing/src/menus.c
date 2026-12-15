@@ -294,7 +294,7 @@ static void result(kf_paint *v,const kb_game *g)
     if (m->winner<0) snprintf(s,sizeof s,"Draw");
     else snprintf(s,sizeof s,"%s wins",kf_cast[m->p[m->winner].id].name);
     heading(v,s,kb_result(m));
-    const char *const stat_names[]={"Connected","Damage","Counters","Downs","Best combo"};
+    const char *const stat_names[]={"Connected","Damage","Counters","Knockdowns scored","Best combo"};
     for (int i=0;i<2;i++) {
         int x=i?776:184;
         bool win=m->winner==i;

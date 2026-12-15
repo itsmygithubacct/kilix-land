@@ -5,16 +5,22 @@
 const char *const kb_class_names[KB_CLASSES]={
     "Jab","One-two","Body shot","Uppercut","High guard","Low guard","Counter","Signature"
 };
-const char *const kb_instructions[KB_CLASSES]={
-    "Hold D to move closer. Tap F at the red line.",
-    "Tap F to jab. Tap G as the jab lands for a one-two.",
-    "Beat a high guard. Hold S and tap F.",
-    "Catch a duck. Hold W and tap H at close range.",
-    "Hold R to block the high punch.",
-    "Hold S and R together to block the body shot.",
-    "Tap W when the punch starts. Then tap F to counter.",
-    "Full power! Hold R and tap H to throw your signature."
-};
+enum { LESSON_CYCLE=125, CROSS_START=64, COACH_SLIP=28 };
+
+bool kb_jab_in_range(const kb_game *g)
+{
+    const kb_boxer *p=g->match.p;
+    return p[1].x-p[0].x<=kb_start_reach(p,STRAIGHT);
+}
+
+bool kb_slip_cue(const kb_game *g)
+{
+    int t=g->match.phase_time%LESSON_CYCLE;
+    int impact=CROSS_START+kb_shots[REAR].time.startup;
+    const kb_boxer *coach=&g->match.p[1];
+    return g->school.index==6 && t>impact-COACH_SLIP && t<=impact &&
+           (coach->brain.tell || (coach->move==REAR && !coach->spent));
+}
 
 void kb_lesson_start(kb_game *g,int index)
 {
@@ -35,20 +41,20 @@ static kf_keys teacher(kb_game *g)
     kb_match *m=&g->match;
     kb_boxer *coach=m->p+1;
     int index=g->school.index;
-    int time=m->phase_time%125;
+    int time=m->phase_time%LESSON_CYCLE;
     unsigned held=0,tap=0;
     if (index==2) held=GUARD;
     if (index==3) held=DOWN;
     if (index>=4 && index<=6) {
         if (coach->x-m->p[0].x>202) held=LEFT;
-        if (time>=37 && time<64 && !coach->stun && !coach->move) {
-            coach->brain.tell=64-time;
+        if (time>=37 && time<CROSS_START && !coach->stun && !coach->move) {
+            coach->brain.tell=CROSS_START-time;
             coach->brain.plan=index==5?BODY:REAR;
         } else {
             coach->brain.tell=0;
             coach->brain.plan=IDLE;
         }
-        if (time==64) {
+        if (time==CROSS_START) {
             held=index==5?DOWN:0;
             tap=index==5?HAND:FOOT;
         }
@@ -101,8 +107,18 @@ void kb_school_step(kb_game *g,kf_keys keys)
     }
     if (s->index==7 && !m->p[0].move) m->p[0].power=KB_POWER;
     s->previous=m->p[0].last;
+    bool advised=kb_slip_cue(g);
     kf_keys b=teacher(g);
     kb_step(m,keys,b);
+    kb_boxer *player=m->p;
+    /* Only the coached counter has a longer lean. The player must still
+     * initiate it, avoid the punch and land a real counter. */
+    if (advised && player->lean==KB_SLIP && (keys.tap&UP))
+        player->lean=COACH_SLIP;
+    if (s->miss) --s->miss;
+    if (!s->index && player->move==STRAIGHT && !player->spent &&
+        player->elapsed==kb_shots[STRAIGHT].time.startup+kb_shots[STRAIGHT].time.active-1)
+        s->miss=55;
     g->sounds=m->sounds;
     if (goal(g)) {
         s->praise=54;
