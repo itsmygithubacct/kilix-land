@@ -154,6 +154,72 @@ static void corner_guard(void)
     puts("PASS all 800 corner pairs can guard the next jab");
 }
 
+static void corner_moves(void)
+{
+    /* Test from the actual separation limit. A missed first throw can
+     * otherwise look like a successful escape from pressure. */
+    for (int a=0;a<KF_COUNT;++a) for (int d=0;d<KF_COUNT;++d)
+        for (int side=0;side<2;++side) {
+            const kf_keys attack[]={{0,HAND},{side?LEFT:RIGHT,HAND},{0,FOOT},
+                                    {DOWN,FOOT},{DOWN,HAND},{0,HAND|FOOT}};
+            for (size_t i=0;i<sizeof attack/sizeof *attack;++i) {
+                close_range(side?d:a,side?a:d,KF_BODY_GAP);
+                kf_actor *p=b.p+side,*q=b.p+1-side;
+                q->x=(side?KF_LEFT:KF_RIGHT)*KF_UNIT;
+                p->x=q->x+(side?1:-1)*KF_BODY_GAP*KF_UNIT;
+                int life=q->life;
+                bool control=false;
+                for (int t=0;t<220 && !control;++t) {
+                    kf_keys keys[2]={{0}};
+                    keys[side]=attack[i];
+                    if (q->life<life)
+                        keys[1-side].held=GUARD|(attack[i].held&DOWN);
+                    kf_bout_step(&b,keys);
+                    control=q->life<life && (q->action==FREE || q->action==COVER ||
+                                            q->action==DEFLECT);
+                }
+                assert(control && q->life>0 && p->best_combo==1);
+            }
+        }
+    puts("PASS all six grounded attacks connect at contact and return control in both corners");
+}
+
+static void corner_escape(void)
+{
+    /* Ordinary match inputs. After five blocks, release guard, parry a
+     * jab and jump over Hare during recovery. */
+    kf_bout_init(&b,3,0,0,60,false,492);
+    kf_actor *hare=b.p,*kilix=b.p+1;
+    int start=-1,hit=-1,blocks=0;
+    bool parried=false;
+    for (int t=0;t<560;++t) {
+        kf_keys keys[2]={{0}};
+        if (b.phase==LIVE) {
+            if (start<0 && kilix->x!=KF_RIGHT*KF_UNIT) keys[1].held=RIGHT;
+            else if (start<0 && kilix->x-hare->x>88*KF_UNIT) keys[0].held=RIGHT;
+            else {
+                if (start<0) start=t;
+                if ((t-start)%18==0) keys[0].tap=HAND;
+                if (hit>=0) {
+                    int dt=t-hit;
+                    keys[1].held=dt<103?GUARD:LEFT;
+                    if (dt==1 || dt==108) keys[1].tap=GUARD;
+                    if (dt==118) keys[1].tap=UP;
+                    keys[1].held|=keys[1].tap;
+                }
+            }
+        }
+        int hp=kilix->life;
+        kf_bout_step(&b,keys);
+        if (hp>kilix->life && hit<0) hit=t;
+        if (b.sounds&(1u<<S_GUARD)) ++blocks;
+        if (b.sounds&(1u<<S_PARRY)) parried=true;
+    }
+    assert(hit>=0 && blocks && parried && hare->best_combo==1);
+    assert(kilix->life>0 && !kilix->y && kilix->x<hare->x);
+    puts("PASS held guard, parry and jump out of the corner against fast jabs");
+}
+
 static void tournament(void)
 {
     int total=0, ticks=0, draws=0, timeouts=0, left=0, best=0;
@@ -198,6 +264,8 @@ int main(void)
 {
     mechanics();
     corner_guard();
+    corner_moves();
+    corner_escape();
     tournament();
     return 0;
 }

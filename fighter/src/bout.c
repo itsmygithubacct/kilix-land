@@ -4,7 +4,7 @@
 #include <string.h>
 
 enum { GRAVITY = 14, JUMP_SPEED = 279, WALL_L = KF_LEFT*KF_UNIT,
-       WALL_R = KF_RIGHT*KF_UNIT, GAP = 85*KF_UNIT, GUARD_WAIT = 80 };
+       WALL_R = KF_RIGHT*KF_UNIT, GAP = KF_BODY_GAP*KF_UNIT, GUARD_WAIT = 80 };
 
 static void sound(kf_bout *b, kf_cue cue)
 {

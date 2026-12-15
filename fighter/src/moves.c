@@ -51,6 +51,10 @@ kf_tech kf_technique(int id, kf_move move)
         if (t.pulses == 1 && t.shots < 2) t.lift += 85;
     }
     if (!t.shots && move != NONE) t.reach += c->reach;
+    /* At contact, even the shortest grab must overlap the narrowest
+     * grounded rival. Touching two box edges is not a hit. */
+    if (move == THROW && t.reach <= KF_BODY_GAP-KF_MIN_HALF_WIDTH)
+        t.reach = KF_BODY_GAP-KF_MIN_HALF_WIDTH+1;
     if (move != THROW) t.damage = t.damage * c->strength / 100;
     if (move >= SIGNATURE) {
         /* Class variants keep the tell while trading speed against range. */
@@ -79,7 +83,7 @@ kd_box kf_hurt_box(const kf_actor *p)
     if (p->invuln || p->action == DOWNED || p->action == GETUP || p->life <= 0)
         return (kd_box){0};
     int h = kf_cast[p->id].height;
-    int w = 32 + (h-178)/5;
+    int w = KF_MIN_HALF_WIDTH + (h>178 ? (h-178)/5 : 0);
     if (p->low) h = 94;
     else if (p->y) h = h*3/4;
     else h -= 12;
