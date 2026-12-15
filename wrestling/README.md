@@ -137,7 +137,9 @@ plays out before the decision. Settings offer Rookie, Pro and Legend CPU
 skill, a 60, 120 or 180 second clock, separate music and sound levels,
 motion effects and hints.
 
-![The practice gym and input display](../docs/wrestling/practice.jpg)
+| Practice inputs | Coach kick-out |
+| --- | --- |
+| ![The practice gym and input display](../docs/wrestling/practice.jpg) | ![Strike in green to escape the coach's pin](../docs/wrestling/escape-coach.jpg) |
 
 ## Files
 

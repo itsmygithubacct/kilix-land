@@ -142,6 +142,16 @@ bool kw_preview(kf_paint *v,const char *directory)
     g->cursor=SHOWCASE;
     press(g,OK);
     SAVE("records");
+    kw_start(g,PRACTICE,0,4,2);
+    press(g,OK);
+    for (int i=0;i<160 && !kw_kick_window(&g->match.pair);++i) press(g,0);
+    if (!kw_kick_window(&g->match.pair)) return false;
+    SAVE("escape-coach");
+    press(g,HAND);
+    for (int i=0;i<210 && !kw_can_reverse(&g->match.pair);++i) press(g,0);
+    if (!kw_can_reverse(&g->match.pair)) return false;
+    g->layout[0]=KF_PAD;
+    SAVE("reversal-coach");
 #undef SAVE
     printf("PASS Kilix Wrestling previews in %s\n",directory);
     return true;
