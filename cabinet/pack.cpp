@@ -1,5 +1,5 @@
 // Authoring helper only. Builds the in-game straight-alpha grid from the
-// original 4x4 ink sheet. Never needed to compile or play either game.
+// original 4x4 ink sheet. Never needed to compile or play the games.
 // c++ -std=c++17 -O2 cabinet/pack.cpp -lpng -o build/pack
 #include <png.h>
 #include <algorithm>
@@ -100,7 +100,7 @@ static std::vector<Part> parts(const Image& image, std::vector<int>& label,int g
 }
 
 static void place(const Image& in,const std::vector<int>& labels,const Part& p,
-                  int cell,Image& output,int grid,bool wrestling)
+                  int cell,Image& output,int grid,bool wrestling,bool boxing,bool motion)
 {
     constexpr int cw=304, ch=240;
     // Anatomical root is close to the center of the feet in guard. The
@@ -113,6 +113,16 @@ static void place(const Image& in,const std::vector<int>& labels,const Part& p,
                                       .50,.50,.50,.50,.44,.49,.50,.50};
     static const int ring_height[]={208,208,182,169,182,166,225,140,
                                     124,146,98,132,123,160,139,226};
+    // Boxing's short punches need a planted back foot. Reach the end
+    // of the glove without shrinking a long cross into a crouching jab.
+    static const double glove_pivot[]={.54,.54,.51,.53,.49,.41,.43,.50,
+                                       .42,.46,.54,.53,.50,.54,.50,.50};
+    static const int glove_height[]={208,204,155,203,190,190,166,223,
+                                     156,195,189,194,158,195,94,224};
+    static const double motion_pivot[]={.54,.55,.52,.54,.46,.42,.42,.54,
+                                        .52,.52,.52,.50,.51,.54,.50,.50};
+    static const int motion_height[]={211,203,183,161,203,213,211,195,
+                                      207,182,172,148,173,193,224,222};
     static const int referee_height[]={225,161,101,206};
     double h=p.y1-p.y0+1.,w=p.x1-p.x0+1.;
     double scale=heights[cell]/h;
@@ -124,10 +134,16 @@ static void place(const Image& in,const std::vector<int>& labels,const Part& p,
             scale=spans[cell-8]/w;
         }
     }
-    if (grid==2) scale=referee_height[cell]/h;
+    if (boxing) scale=cell==14 ? 260./w : glove_height[cell]/h;
+    if (motion) scale=motion_height[cell]/h;
+    if (grid==2) {
+        static const int gear_height[]={225,205,165,213};
+        scale=(boxing?gear_height:referee_height)[cell]/h;
+    }
     // Keep horizontal extents clear of adjacent cells, including after
     // the root is moved for a far-reaching pose.
-    double pivot_x=w*(grid==2?.50:wrestling?ring_pivot[cell]:pivot[cell]);
+    double pivot_x=w*(grid==2?.50:wrestling?ring_pivot[cell]:
+                      motion?motion_pivot[cell]:boxing?glove_pivot[cell]:pivot[cell]);
     scale=std::min({scale,147./pivot_x,147./(w-pivot_x),228./h});
     for (int v=0;v<ch;v++) for (int u=0;u<cw;u++) {
         const double left=p.x0+pivot_x+(u-cw/2)/scale, right=left+1/scale;
@@ -154,17 +170,21 @@ static void place(const Image& in,const std::vector<int>& labels,const Part& p,
 int main(int argc,char **argv)
 {
     bool ring=argc==4 && !std::strcmp(argv[3],"wrestling");
+    bool boxing=argc==4 && !std::strcmp(argv[3],"boxing");
     bool ref=argc==4 && !std::strcmp(argv[3],"referee");
-    if (argc!=3 && !ring && !ref) {
-        std::fprintf(stderr,"usage: pack SOURCE.png OUTPUT.png [wrestling|referee]\n");
+    bool kit=argc==4 && !std::strcmp(argv[3],"kit");
+    bool motion=argc==4 && !std::strcmp(argv[3],"motion");
+    if (argc!=3 && !ring && !ref && !boxing && !kit && !motion) {
+        std::fprintf(stderr,"usage: pack SOURCE.png OUTPUT.png [wrestling|referee|boxing|kit|motion]\n");
         return 2;
     }
     try {
-        int grid=ref?2:4;
+        int grid=ref||kit?2:4;
         Image in(argv[1]),out(grid*304,grid*240);
         std::vector<int> labels(in.w*in.h,0);
         auto frames=parts(in,labels,grid);
-        for(int i=0;i<grid*grid;++i) place(in,labels,frames[i],i,out,grid,ring);
+        for(int i=0;i<grid*grid;++i)
+            place(in,labels,frames[i],i,out,grid,ring,boxing||kit,motion);
         out.write(argv[2]);
     } catch(const std::exception &e) {
         std::fprintf(stderr,"%s: %s\n",argv[1],e.what());

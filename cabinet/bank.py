@@ -13,23 +13,24 @@ ROOT = Path(__file__).resolve().parents[1]
 ROSTER = re.findall(r'\{"([a-z]+)", "', (ROOT / "cabinet/cast.c").read_text())
 
 
-def atlas(assets, name, wrestling):
+def atlas(assets, name, game, sheets):
     path = Path("art", name + ".png")
     data = (assets / path).read_bytes()
     if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
         raise ValueError(f"{path} is not a PNG")
     width, height, depth, color = struct.unpack(">IIBB", data[16:26])
-    size = (1216, 960) if name in ROSTER else (1024, 342 if wrestling else 576)
+    size = (1216, 960) if name in sheets else (1024, 342 if game == "wrestling" else 576)
     if name == "title":
         size = (960, 540)
     if name == "logo":
-        size = (800, 400 if wrestling else 381)
-    if name == "referee":
+        size = (800, 381 if game == "fighter" else 400)
+    extra = name in ("referee", "kit")
+    if extra:
         size = (608, 480)
-    alpha = name in ROSTER or name in ("logo", "referee")
+    alpha = name in sheets or name == "logo" or extra
     if (width, height) != size or depth != 8 or color != (6 if alpha else 2):
         raise ValueError(f"{path} must be {size} 8-bit RGB{'A' if alpha else ''}")
-    n = 4 if name in ROSTER else 2 if name == "referee" else 1
+    n = 4 if name in sheets else 2 if extra else 1
     return dict(id=name, path=path.as_posix(), sha256=sha256(data).hexdigest(),
                 alpha_required=alpha, grid=dict(columns=n, rows=n, width=width,
                 height=height, cell_width=width // n, cell_height=height // n))
@@ -82,14 +83,17 @@ def check_audio(game, assets, count, write):
 
 
 def check(game, stages, cues):
-    wrestling = game == "wrestling"
+    extras = {"wrestling": ["referee"], "boxing": ["kit"]}
     assets = ROOT / "assets" / game
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="record approved PNG and WAV hashes")
     args = parser.parse_args()
     check_cast()
     check_audio(game, assets, cues, args.write)
-    ids = ROSTER + stages + ["title", "logo"] + (["referee"] if wrestling else [])
+    sheets = ROSTER.copy()
+    if game == "boxing":
+        sheets.extend("motion-" + name for name in ROSTER)
+    ids = sheets + stages + ["title", "logo"] + extras.get(game, [])
     if len(set(ROSTER)) != 20 or set(ids) != {p.stem for p in (assets / "art").glob("*.png")}:
         raise ValueError("roster and art disagree")
     provenance = json.loads((assets / "prompts.json").read_text())["assets"]
@@ -107,7 +111,7 @@ def check(game, stages, cues):
     expected = dict(schema_version=1, game="kilix-" + game,
                     provenance=dict(original_project_material_only=True,
                                     generation_records="prompts.json"),
-                    atlases=[atlas(assets, name, wrestling) for name in ids], bitmaps=[])
+                    atlases=[atlas(assets, name, game, sheets) for name in ids], bitmaps=[])
     if args.write:
         path.write_text(json.dumps(expected, indent=2) + "\n")
     if expected != json.loads(path.read_text()):

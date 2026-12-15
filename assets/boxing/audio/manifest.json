@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "generator": "boxing/tools/score.py",
+  "external_samples": [],
+  "artifacts": [
+    {
+      "file": "bag.wav",
+      "frames": 16803,
+      "sha256": "a4b71338c3ea8e8aa4811aef038933dd668ea047e2c67b8e116aaadb2c664f82"
+    },
+    {
+      "file": "bell.wav",
+      "frames": 63946,
+      "sha256": "ffe3b7de33f463dbe4632f5ed8c295f70c6837a561ffbab4542d9c8670f17196"
+    },
+    {
+      "file": "body.wav",
+      "frames": 16627,
+      "sha256": "d5a1c311a95f63055e564947837cfeee91ac42a7160fb4bce1d8db4a817bba62"
+    },
+    {
+      "file": "cancel.wav",
+      "frames": 6396,
+      "sha256": "ca0f0e1788437b8c5f2297b58acedc4257414a0d8fcc4a132015c428a089aff9"
+    },
+    {
+      "file": "confirm.wav",
+      "frames": 13937,
+      "sha256": "23f73ae9211de9dd41b5cf8215a73fae77ffcedac1defe5176d64773dc41cf43"
+    },
+    {
+      "file": "count.wav",
+      "frames": 8821,
+      "sha256": "7d403a15a7939184bf3566436b23e8ecc49d1e41605bb58ba1eb4d9258bbfe4c"
+    },
+    {
+      "file": "crack.wav",
+      "frames": 13275,
+      "sha256": "7865a077758ce4b740b553f70f9524b201bdd3aa07bb17c0f2d4ae4e49d07a19"
+    },
+    {
+      "file": "crowd.wav",
+      "frames": 88200,
+      "sha256": "46d46e087a3a9855b43d69e0085a463631f9e8100548434fac01b2de8865fd3f"
+    },
+    {
+      "file": "drop.wav",
+      "frames": 28357,
+      "sha256": "dff936910f9e5b3627ac2e9c7f2e955a1d6ee12945c531b09dd6c2d39ffac764"
+    },
+    {
+      "file": "full.wav",
+      "frames": 18743,
+      "sha256": "d95a9008bc7e0de19394a9d42f4a391d023aa32c98a3a509a7b2869cc5449825"
+    },
+    {
+      "file": "glove.wav",
+      "frames": 8424,
+      "sha256": "47392d808730bfe9c4604a6cee0dcabc62ef2646163ad3f2fbfe000fa666f20f"
+    },
+    {
+      "file": "good.wav",
+      "frames": 8292,
+      "sha256": "0d63fcbc94224317c347a2b7f765ef59d15db66a3bd5de8f0e1e7b2e119b43ba"
+    },
+    {
+      "file": "hook.wav",
+      "frames": 15039,
+      "sha256": "5a530c942c81fd5eb5b8f58db2454453435ade258916ddc8ce148071ac868f25"
+    },
+    {
+      "file": "jab.wav",
+      "frames": 10364,
+      "sha256": "ef0b19bea1d48493a4b2941e2f54b05f2f1cdcb3a6679c70f700cf4c8b1f8768"
+    },
+    {
+      "file": "miss.wav",
+      "frames": 6749,
+      "sha256": "a2425582e3492e51ee3cb5448a7d4a9871479d7b0a2761e750d8152554b98964"
+    },
+    {
+      "file": "music-orbit.wav",
+      "frames": 1152000,
+      "sha256": "854ce4701b11f3eb9bef7254cc682fa126dcf016cd72f8e111269d02ed0f5cc0"
+    },
+    {
+      "file": "music-pier.wav",
+      "frames": 1282816,
+      "sha256": "30e44d2b7410bb6fe7d2b76855256fcafbbda2381b2ff907abef33eb05b2f283"
+    },
+    {
+      "file": "music-sunspire.wav",
+      "frames": 1323008,
+      "sha256": "2324689af71f6a01ed400f6fecf7c0e28c33b4c51764185684f5d7c0673404d5"
+    },
+    {
+      "file": "music-switchyard.wav",
+      "frames": 1525504,
+      "sha256": "9d87d607ca282a968a116b44667dd9e2361d96abd790f4c0e90fc4278f9c0628"
+    },
+    {
+      "file": "music-walkout.wav",
+      "frames": 1365760,
+      "sha256": "37753b7ec21fafc54e04fda566dc5e955cbfd7a89d715fc16a72e98afbd79db3"
+    },
+    {
+      "file": "parry.wav",
+      "frames": 9879,
+      "sha256": "b92d3da7b3fdfc550bcecc55be22a7ad999369b7697941293b117ca5eea3e291"
+    },
+    {
+      "file": "rebound.wav",
+      "frames": 10320,
+      "sha256": "d1d70cc68defeae2ede09db4d97e43143515a49dad1d2b669a059fba0abfc6a8"
+    },
+    {
+      "file": "record.wav",
+      "frames": 28446,
+      "sha256": "ec43bea49a2b008a6ac0f6603bc5c768916cc1d404a87aeabc099ebb612266fd"
+    },
+    {
+      "file": "rise.wav",
+      "frames": 17024,
+      "sha256": "c37ce5432bc4cd4706d6b52fc39f48838b189d005b03a89c4d236501bb9cee2f"
+    },
+    {
+      "file": "rope.wav",
+      "frames": 11335,
+      "sha256": "46b90c469d584cc97bb390ac0a3712f61e18a391e5423fa5b1359d8d7d53e356"
+    },
+    {
+      "file": "select.wav",
+      "frames": 4499,
+      "sha256": "950cc0c87b42e88d05c4402de3c878314912d6b4b0da39fb51b4357705710394"
+    },
+    {
+      "file": "signature.wav",
+      "frames": 37927,
+      "sha256": "7fc2c3b512e7a0279656d0831de8f408091d32a4149c672a36cda0376f7f79f6"
+    },
+    {
+      "file": "slip.wav",
+      "frames": 9394,
+      "sha256": "f33621daba4b2620e76b5e7470943da85dad4d18219631436aac5b50071c3f95"
+    },
+    {
+      "file": "step.wav",
+      "frames": 6395,
+      "sha256": "97e245ee0e9321fb4348637716d383b2ca632d1301e55edc9c76a43c9fe71977"
+    },
+    {
+      "file": "swish.wav",
+      "frames": 6969,
+      "sha256": "163adf79b97f6f583fe8017a1e7c386245e77f588259e371e75705ebdbf0bfa0"
+    },
+    {
+      "file": "ten.wav",
+      "frames": 16759,
+      "sha256": "96ac3c69f43cb23fc6c7421f294fccddc0751cde8875c8e85010d6f16d792d4f"
+    },
+    {
+      "file": "triple.wav",
+      "frames": 82071,
+      "sha256": "051aff6c253bcfe99062565fc117805e220ef6ccbee123ffb5ee397910b3a4e9"
+    },
+    {
+      "file": "win.wav",
+      "frames": 66768,
+      "sha256": "cfbfd373cae209523627d891c300ddb574068350c8a104c8373c0502d5b1fde2"
+    }
+  ]
+}

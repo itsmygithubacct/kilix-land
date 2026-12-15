@@ -4,13 +4,20 @@
 
 ### Added
 
+- Kilix Boxing brings the 20-character cast to four rings. It includes
+  eight guided lessons, four timed drills, free sparring, exhibition and
+  local bouts, a six-fight championship, corner choices and instant replay.
+  Each boxer has 32 poses, a signature punch and an unlockable ending.
+- The shared renderer can load two pose sheets per character from one
+  game and recolor gloves for the blue corner. The asset checks, video
+  recorder and Linux package now include Boxing.
 - Kilix Wrestling adds four-way ring movement, a resumable five-match tour,
   CPU and local matches, a practice gym, three rule sets, pins and submission
   holds. All 20 characters return with new poses, finishers and endings.
 - Fighter and Wrestling now share the cast, controls, renderer, host, audio
   playback and authoring tools in `cabinet/`. The `kilix-duel` module now
   handles floor bounds, edge contact, range and separation on two axes.
-- `make arcade-dist` builds a local Linux archive with both arcade games,
+- `make arcade-dist` builds a local Linux archive with all three arcade games,
   their assets, a control guide and license files.
 - Kilix Fighter runs as a second executable from the same repository.
   Twenty fighters from four worlds compete in Arcade, Versus CPU, Local

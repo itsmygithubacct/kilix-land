@@ -125,7 +125,7 @@ test-deps:
 		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)" test
 
 # Do not mix instrumented and ordinary objects in the SDK's archives.
-# Keep both executables, the game objects and the render fixtures separate
+# Keep the executables, game objects and render fixtures separate
 # too, so switching back to a regular build never needs a manual clean.
 SAN_ROOT := $(abspath build/sanitize)
 SAN_SDK := $(SAN_ROOT)/build/sdk
@@ -141,7 +141,7 @@ sanitize: export UBSAN_OPTIONS=halt_on_error=1
 sanitize:
 	$(RM) -r build/sanitize
 	mkdir -p "$(SAN_ROOT)"
-	ln -s $(abspath Makefile src tools assets third_party cabinet fighter wrestling modules) "$(SAN_ROOT)/"
+	ln -s $(abspath Makefile src tools assets third_party cabinet fighter wrestling boxing modules) "$(SAN_ROOT)/"
 	$(MAKE) -C "$(SAN_ROOT)" test GAMES_ROOT="$(abspath $(GAMES_ROOT))" \
 		KILIX_UI_BUILD_DIR="$(SAN_SDK)/ui" $(SAN_FLAGS)
 	$(MAKE) -C $(KILIX_ASSETS_ROOT) test BUILD_DIR="$(SAN_SDK)/assets" $(SAN_FLAGS)
@@ -150,13 +150,14 @@ sanitize:
 		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)"
 
 clean:
-	$(RM) -r build $(BIN) kilix-fighter kilix-wrestling
+	$(RM) -r build $(BIN) kilix-fighter kilix-wrestling kilix-boxing
 
 .PHONY: all clean parity-check parity-sync sdk-check test test-deps sanitize
 
 include cabinet/cabinet.mk
 include fighter/fighter.mk
 include wrestling/wrestling.mk
+include boxing/boxing.mk
 
 -include $(DEPENDENCIES)
 

@@ -1,11 +1,12 @@
-# Kilix Wrestling and Kilix Fighter
+# Kilix Arcade
 
-These two local Linux games share their portraits and character art. Keep
-both executables and the assets directory together. Run either command
-from this folder in Kilix or another terminal with Kitty graphics and
-keyboard press and release events. Open a plain terminal tab outside tmux.
+Boxing, Wrestling and Fighter share the cast of Kilix Land. Keep all three
+executables and the assets directory together. Open a plain terminal tab
+outside tmux in Kilix or another terminal with Kitty graphics and keyboard
+press and release events. Run a game from this folder.
 
 ```sh
+./kilix-boxing
 ./kilix-wrestling
 ./kilix-fighter
 ```
@@ -15,16 +16,32 @@ go back and F1 for help. Esc or P opens the pause menu during a match.
 Both keyboard layouts work in solo mode. Two players can share a keyboard
 or use gamepads.
 
-In Wrestling, press Esc again to resume or choose **Main menu** and then
-**Exit** to quit. Q is unbound in Wrestling. In Fighter, Q quits.
+In Boxing and Wrestling, press Esc again to resume or choose **Main
+menu** and then **Exit** to quit. Q is unbound in both. In Fighter, Q quits.
 
 | Action | Player one | Player two |
 | --- | --- | --- |
 | Move | WASD | Arrows |
-| Strike | F | J |
-| Wrestling grapple or Fighter kick | G | K |
-| Special move | H | L |
+| Strike or Boxing jab | F | J |
+| Boxing cross, Wrestling grapple or Fighter kick | G | K |
+| Boxing hook or special move in the other games | H | L |
 | Guard | R | I |
+
+## Your first boxing match
+
+Start with Training gym → Boxing school. Hold D to approach, tap F to
+jab, then tap G as your jab lands. Hold S and punch to go to the body.
+Hold W and tap H to throw an uppercut. When your power bar is full,
+hold R and tap H for your signature. F1 opens the guide.
+
+If knocked down, press a punch as the marker crosses green. Fill the
+stars before ten. Choose a corner treatment between rounds. Press V
+on the scorecard to watch a highlight, then Esc to return.
+
+Practice on the heavy bag, speed bag and jump rope or try the defense
+drill. In free sparring, M changes your partner's behavior, V displays
+reach and T resets. During Championship, the best medal earned in
+camp adds starting power for the next fight.
 
 ## Your first wrestling match
 
@@ -48,9 +65,9 @@ arrives for a parry. Use F1 for the move list.
 ## Local files
 
 Settings and records are independent. Linux saves them in
-`$XDG_DATA_HOME/kilix-wrestling/tour.kw` and
-`$XDG_DATA_HOME/kilix-fighter/records.kf`, with `~/.local/share` as the
-base when XDG_DATA_HOME is unset. Both games support `--demo`, `--no-save`,
+`$XDG_DATA_HOME/kilix-boxing/corner.kb`, `$XDG_DATA_HOME/kilix-wrestling/tour.kw`
+and `$XDG_DATA_HOME/kilix-fighter/records.kf`. The default base is
+`~/.local/share` when XDG_DATA_HOME is unset. All three support `--demo`, `--no-save`,
 `--no-pads`, `--no-audio`, `--help` and `--headless 1800`.
 
 Use the Linux architecture named on the archive. The executables need

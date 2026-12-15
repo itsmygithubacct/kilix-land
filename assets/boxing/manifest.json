@@ -1,0 +1,669 @@
+{
+  "schema_version": 1,
+  "game": "kilix-boxing",
+  "provenance": {
+    "original_project_material_only": true,
+    "generation_records": "prompts.json"
+  },
+  "atlases": [
+    {
+      "id": "kilix",
+      "path": "art/kilix.png",
+      "sha256": "64084678551c3ea546b3078dd938ad6feaa85c41b076aebcf9161d67edc091f1",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "badger",
+      "path": "art/badger.png",
+      "sha256": "e8b5bd25f6247368d24ddfbe753e35f123a6813ed50b51f69146a4ff1bd0a278",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "keeper",
+      "path": "art/keeper.png",
+      "sha256": "8839fb9e710eb9d7a904df32202a4c8fa1330e0667c8e186bf7a71a58a1a3213",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "hare",
+      "path": "art/hare.png",
+      "sha256": "15d14b65b90994fd63cdfe7d9fe3b1d9edb8a37dab04f0a5c68d78d8f37716aa",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "ram",
+      "path": "art/ram.png",
+      "sha256": "f0dd58bce084083e575a157ccf3eee3aae86c2815b8227560b6ab49c85a07f13",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "rook",
+      "path": "art/rook.png",
+      "sha256": "b625a8a4bfb2056a81036275623c096cabc1eb1473fb684231bc1d13dcb855a4",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "cipher",
+      "path": "art/cipher.png",
+      "sha256": "480cd41c2e952a81f8f040d0426e18031d6977645827106b4b2b196b7ef35a0d",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "patch",
+      "path": "art/patch.png",
+      "sha256": "741844ea5003a555cdd8ccdf8b8a0dad8c3d9d178d91b8689a3c7bf061cf69b8",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "mara",
+      "path": "art/mara.png",
+      "sha256": "87093fd037915a3d15f722714b5ceb0d7fd3e3241efcd07a8344f7a989d16531",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "kestrel",
+      "path": "art/kestrel.png",
+      "sha256": "afdff5d1847bebea9d7de8bbc451ec0d3092dbd5afe4cd3380959dc3fde2574a",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "arden",
+      "path": "art/arden.png",
+      "sha256": "e441b4c9d2889b03fb0f6037cb45a61a694ef4e4e25bb83ae4eccbfea595638e",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "mira",
+      "path": "art/mira.png",
+      "sha256": "f429eac7a56d8774e2a6fc03ca277e7b7a642196caccd1ac02547253acc19898",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "sol",
+      "path": "art/sol.png",
+      "sha256": "54f8aa2e92887eaae8926f4f8345531797410d000ae3d1bc7800ac9eec999072",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "tamsin",
+      "path": "art/tamsin.png",
+      "sha256": "4bdc70816bece395b0e6c92b9b12e19ff2f698db925aec3ac2133135d4ea7617",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "golem",
+      "path": "art/golem.png",
+      "sha256": "bc2c5068b224b10c40496a5c9c6965c6f1daa98d05dc722b505008bd3c9f6e85",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "pip",
+      "path": "art/pip.png",
+      "sha256": "fc903f8642bb0274c84c962b341e703bfeff7878147088708898b62c28b7aa2f",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "mo",
+      "path": "art/mo.png",
+      "sha256": "cdf21d061909b8c4b294ef5b9d07a2e34453bce931e2b2504bad6d9db592cde5",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "dot",
+      "path": "art/dot.png",
+      "sha256": "f728920be2ffca6b5587c552afeae97ea1df3c1705adf18721818a6197a45c56",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "beryl",
+      "path": "art/beryl.png",
+      "sha256": "1900482e92f8888c153c7277d2b0c974ea4863909f85dd3d0bab0d7576b826ce",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "moon",
+      "path": "art/moon.png",
+      "sha256": "d1e47bee53e0ea6d0ea4e3df1228f6722e6d1f264a3d7874cc01bc3c69054b45",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-kilix",
+      "path": "art/motion-kilix.png",
+      "sha256": "be1bff2c15d51eee1a05abf3d3b1a1abdf800fd9e378dbf9e8a9b48338941c4c",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-badger",
+      "path": "art/motion-badger.png",
+      "sha256": "52c2a5cb771cb5465e77515bb732c4a186620059379dea84471115c1c5d54899",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-keeper",
+      "path": "art/motion-keeper.png",
+      "sha256": "83eff338c346df31b9c45519ac7c0cff393ac258fc4537e7916972d2b204e223",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-hare",
+      "path": "art/motion-hare.png",
+      "sha256": "0066e907370e84207d7693205e5d7cec9cb19174321c27e53bf9ce1af34f9687",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-ram",
+      "path": "art/motion-ram.png",
+      "sha256": "8f343753783e14a92e30c6520de1d000bf4bedbd5b48b41fe4d61c3b61f55165",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-rook",
+      "path": "art/motion-rook.png",
+      "sha256": "1ad1d6bc8de44ce8953e1db48ed097a1a8098f5797a17d0457b3417360c55985",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-cipher",
+      "path": "art/motion-cipher.png",
+      "sha256": "728aae34035bd695da96eaf8dec8c222657b8ca8e6341d3b13c256f8c8dfaf8e",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-patch",
+      "path": "art/motion-patch.png",
+      "sha256": "326fc77363fdafd37431dcb2b16b8b238f0814488e73f5406683f2103fae9b8f",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-mara",
+      "path": "art/motion-mara.png",
+      "sha256": "a806fc44ca2019541cc5dcbe911df8a24de31de3e6309ea037a767d5ee7addf7",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-kestrel",
+      "path": "art/motion-kestrel.png",
+      "sha256": "4a599743c775d045f1dcfb1bed1a7d5f19c0d96dbd51c47eb4893ca9445db036",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-arden",
+      "path": "art/motion-arden.png",
+      "sha256": "7810389131747ed6be8018d54da149a0066b198cf136fb99100e8cf7a61573f3",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-mira",
+      "path": "art/motion-mira.png",
+      "sha256": "e9c9ddb08f21eeb125a2a0188fb17dbcf6cc4fffe7bd7fef6d6e7357225db2bf",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-sol",
+      "path": "art/motion-sol.png",
+      "sha256": "2e0fb4a78c17883f5fad95d0709b988443bd4baba189df4dfdcc3ff0577d17b1",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-tamsin",
+      "path": "art/motion-tamsin.png",
+      "sha256": "f75a57d4b37e96f5f3ca42791f26029fd963c1a4f91b557f5829a97365f0ba17",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-golem",
+      "path": "art/motion-golem.png",
+      "sha256": "53c87b7188ae758f6af4fe5c31a967b2cd8c6a476ff7322f1349d07177fe9d2e",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-pip",
+      "path": "art/motion-pip.png",
+      "sha256": "963dcc3d0ac17fb495ca997a38a9c424dddb1df2e12e93ccdbdc4ef144c1b493",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-mo",
+      "path": "art/motion-mo.png",
+      "sha256": "e5fc1e878c62af07e80fecf905a6a36c31fada2f8e93974d9d9eb83435a6b193",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-dot",
+      "path": "art/motion-dot.png",
+      "sha256": "513997484fe8aa08b13fc1a606514e1263f55ed8541a312aecbf2ce7f08db085",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-beryl",
+      "path": "art/motion-beryl.png",
+      "sha256": "b19f82a188a15aaa8289222ff9c0bf785661d77c66565c319750ec6a66cebb3b",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "motion-moon",
+      "path": "art/motion-moon.png",
+      "sha256": "bc3b23a12e4e5c4475975a501e2d675e22498484282435a92ca96847e9b96ad1",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "switchyard",
+      "path": "art/switchyard.png",
+      "sha256": "e122b50d19ac4c6a01ee9c2dbd0aa6a86546c91765dba47245f8b8c74f0df7fa",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "pier",
+      "path": "art/pier.png",
+      "sha256": "aeb32218bad7176330a1ff7448792918926e36f5f7661f09928f9d29f1b2a09a",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "sunspire",
+      "path": "art/sunspire.png",
+      "sha256": "1541936f91d6a916e4207143fa611d0c871e199447c6048bac10850ebdeb0fbd",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "orbit",
+      "path": "art/orbit.png",
+      "sha256": "dfb127c75416e7b7f6bdf1f08011a26a47fdbcdce153cfd44f4f704d497d3459",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "title",
+      "path": "art/title.png",
+      "sha256": "1fdba01adee0a2e5695e0d2f48c83fbcf88762eced12e89e5251e894080f89b9",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 960,
+        "height": 540,
+        "cell_width": 960,
+        "cell_height": 540
+      }
+    },
+    {
+      "id": "logo",
+      "path": "art/logo.png",
+      "sha256": "30fc6609c0a1ec2c87b0e35cbb9018297eb68bdd3952cedead1e5cf2acf22818",
+      "alpha_required": true,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 800,
+        "height": 400,
+        "cell_width": 800,
+        "cell_height": 400
+      }
+    },
+    {
+      "id": "kit",
+      "path": "art/kit.png",
+      "sha256": "454bc188716dab8f409346aa67fad34e4b4f235e60237d18aaf43ddd4bad236d",
+      "alpha_required": true,
+      "grid": {
+        "columns": 2,
+        "rows": 2,
+        "width": 608,
+        "height": 480,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    }
+  ],
+  "bitmaps": []
+}

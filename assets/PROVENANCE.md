@@ -86,3 +86,11 @@ has an additional 16-pose sheet. The referee, four arenas, title illustration,
 logo, 22 effects and five themes were made for Wrestling. See the
 [generation records](wrestling/prompts.json), [atlas hashes](wrestling/manifest.json)
 and [audio hashes](wrestling/audio/manifest.json).
+
+## 6. Kilix Boxing
+
+[Boxing](boxing/README.md) uses Fighter's character designs for 40 new
+pose sheets. The game also has four boxing rings, title art, an equipment
+sheet, a logo, five themes and 28 sound effects. See the
+[generation records](boxing/prompts.json), [atlas hashes](boxing/manifest.json)
+and [audio hashes](boxing/audio/manifest.json).

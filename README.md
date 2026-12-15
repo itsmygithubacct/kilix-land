@@ -6,12 +6,15 @@ your cast's training range for a five-opponent **Range Trial**, chase medals
 and passport stamps, or walk up to the conservatory to tend a real
 houseplant that keeps growing while you are away.
 
-Two arcade games share Land's 16 crew members and four playable rivals.
+Three arcade games share Land's 16 crew members and four playable rivals.
 [**Kilix Fighter**](fighter/README.md) takes them into a fighting tournament.
 [**Kilix Wrestling**](wrestling/README.md) lets you move in four directions
 around the ring, throw a rival into the ropes, dive from a turnbuckle and
 win by pin or submission.
-Build both with `make`, then run `./kilix-fighter` or `./kilix-wrestling`.
+[**Kilix Boxing**](boxing/README.md) has a boxing school, timed gym drills,
+local two-player bouts and a six-fight championship with instant replays.
+Build all three with `make`, then run `./kilix-fighter`, `./kilix-wrestling`
+or `./kilix-boxing`.
 
 ![The title plaza](docs/title.png)
 
@@ -110,7 +113,11 @@ list of test and render flags.
 | `./kilix-wrestling` | open the Wrestling menu ([controls and modes](wrestling/README.md)) |
 | `make wrestling-test` | test the ring, every matchup, championship routes, input, audio, art and saves |
 | `make wrestling-video` | record a gameplay video with FFmpeg in `build/wrestling/` |
-| `make arcade-dist` | bundle Fighter, Wrestling, assets and controls for this Linux machine in `build/cabinet/` |
+| `make kilix-boxing` | build Boxing on its own |
+| `./kilix-boxing` | open the Boxing menu ([controls and training](boxing/README.md)) |
+| `make boxing-test` | test bouts, lessons, gym drills, replays, championship runs and the terminal |
+| `make boxing-video` | record a championship run with FFmpeg in `build/boxing/` |
+| `make arcade-dist` | bundle Fighter, Wrestling, Boxing, assets and controls for this Linux machine in `build/cabinet/` |
 | `make test` | parity check, SDK check, then every headless self-test and render |
 | `make sanitize` | rebuild with address and undefined-behavior sanitizers and test |
 | `make parity-check` / `make parity-sync` | verify / regenerate data copied from the source games |
@@ -326,6 +333,11 @@ all 400 pairings under each of the three rules, throws, rope breaks, reversals,
 pin and submission timing, seven practice drills and all 20 championship
 routes. Screenshots go to `build/wrestling/preview/`.
 
+The [Boxing tests](boxing/README.md#development) play all 400 matchups,
+complete the eight lessons with every boxer, score gym medals and check
+knockdowns, judges, corners, replay and reloads. Screenshots go to
+`build/boxing/preview/`.
+
 The Land test suite checks:
 
 - that Land and pleb-plant-grower build from one `kilix-game-sdk` commit;
@@ -392,11 +404,12 @@ symlinks beside it:
 | `third_party/kilix-assets` | `kilix-game-sdk/kilix-assets` |
 | `third_party/kilix-ui` | `kilix-game-sdk/kilix-ui` |
 
-Fighter and Wrestling share [the arcade code](cabinet/README.md), game-kit,
+Fighter, Wrestling and Boxing share [the arcade code](cabinet/README.md), game-kit,
 the asset loader and [kilix-duel](modules/kilix-duel/). The build uses the
 SDK copy of the latter when it includes floor movement, falling back to
-the source copy in this tree. See [Fighter](assets/fighter/README.md) and
-[Wrestling](assets/wrestling/README.md) for art and music provenance.
+the source copy in this tree. See [Fighter](assets/fighter/README.md),
+[Wrestling](assets/wrestling/README.md) and [Boxing](assets/boxing/README.md)
+for art and music provenance.
 
 Clone with `--recurse-submodules`, or run
 `git submodule update --init --recursive` in an existing checkout. The

@@ -35,4 +35,5 @@ jobs:
             build/training-preview/
             build/fighter/preview/
             build/wrestling/preview/
+            build/boxing/preview/
           if-no-files-found: ignore

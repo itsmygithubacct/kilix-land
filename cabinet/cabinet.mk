@@ -46,9 +46,9 @@ duel-test: $(KILIX_DUEL_LIB)
 FFMPEG ?= ffmpeg
 
 # The game supplies the match recording, this recipe encodes it.
-.PHONY: fighter-video wrestling-video
-fighter-video wrestling-video: SHELL := /bin/bash
-fighter-video wrestling-video:
+.PHONY: fighter-video wrestling-video boxing-video
+fighter-video wrestling-video boxing-video: SHELL := /bin/bash
+fighter-video wrestling-video boxing-video:
 	set -o pipefail; $< $(<D)/showcase.s16le | $(FFMPEG) -loglevel error -y \
 		-f rawvideo -pixel_format rgba -video_size 960x540 -framerate 60 -i - \
 		-an -c:v libx264 -preset fast -crf 18 -threads 4 -pix_fmt yuv420p $(<D)/picture.mp4
@@ -58,7 +58,8 @@ fighter-video wrestling-video:
 	$(RM) $(<D)/showcase.s16le $(<D)/picture.mp4
 
 .PHONY: arcade-dist
-arcade-dist: kilix-fighter kilix-wrestling
+arcade-dist: kilix-fighter kilix-wrestling kilix-boxing
 	$(PYTHON) fighter/tools/check.py
 	$(PYTHON) wrestling/tools/check.py
+	$(PYTHON) boxing/tools/check.py
 	sh cabinet/package.sh "$(KILIX_GAME_KIT_ROOT)" "$(KILIX_ASSETS_ROOT)" "$(KILIX_DUEL_ROOT)"

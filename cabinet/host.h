@@ -6,7 +6,7 @@
 #include "kilix_game_audio.h"
 #include "kilix_state.h"
 
-/* Two games share a 960x540 cabinet, the Kitty/Kilix host, input layouts,
+/* The games share a 960x540 cabinet, the Kitty/Kilix host, input layouts,
  * task suspension, audio lifetime, CLI, asset discovery and save lifetime.
  * Each driver owns its rules, screens, drawing and persistent data format. */
 typedef struct kc_host {

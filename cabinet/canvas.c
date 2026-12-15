@@ -5,7 +5,7 @@
 
 static const kc_theme fighter={
     "kilix-fighter",{"hearthmarket","nullmarket","emberlight","mapleloop",
-                     "title","logo",NULL},576
+                     "title","logo",NULL},576,NULL
 };
 
 static bool load_art(kf_paint *v,const kilix_asset_manifest *m,
@@ -48,12 +48,19 @@ static bool load_bank(kf_paint *v,const char *root,const kc_theme *theme,
     kilix_asset_manifest m={0};
     char path[4096];
     int count=KF_ATLASES+(theme->scenes[KF_WORLDS+2]!=NULL);
+    int expected=count+(theme->pose_prefix?KF_COUNT:0);
     bool ok=kilix_asset_resolve(&locator,"manifest.json",path,sizeof path)==KILIX_ASSET_OK &&
         kilix_asset_manifest_load_json(&m,path,512u*1024u)==KILIX_ASSET_OK &&
-        m.game && !strcmp(m.game,theme->game) && m.atlas_count==(size_t)count;
+        m.game && !strcmp(m.game,theme->game) && m.atlas_count==(size_t)expected;
     for (int i=0;ok && i<(cast_only?KF_COUNT:count);++i) {
         const char *id=i<KF_COUNT?kf_cast[i].id:theme->scenes[i-KF_COUNT];
         ok=load_art(v,&m,&locator,theme,id,i<KF_COUNT?first+i:i);
+        if (!ok) fprintf(stderr,"Cannot load %s under %s\n",id,root);
+    }
+    if (theme->pose_prefix && !cast_only) for (int i=0;ok && i<KF_COUNT;i++) {
+        char id[96];
+        int n=snprintf(id,sizeof id,"%s%s",theme->pose_prefix,kf_cast[i].id);
+        ok=n>0 && (size_t)n<sizeof id && load_art(v,&m,&locator,theme,id,KC_ALT+i);
         if (!ok) fprintf(stderr,"Cannot load %s under %s\n",id,root);
     }
     kilix_asset_manifest_clear(&m);
@@ -64,8 +71,10 @@ bool kc_paint_init(kf_paint *v,const char *root,const kc_theme *theme,
                    const char *fighter_root)
 {
     *v=(kf_paint){0};
-    bool ok=sr_canvas_init(&v->canvas,KF_W,KF_H) &&
-        kilix_asset_cache_init(&v->cache,KC_MAX_ART,(fighter_root?256u:128u)*1024*1024) &&
+    unsigned mb=fighter_root || theme->pose_prefix?256u:128u;
+    bool ok=!(fighter_root && theme->pose_prefix) &&
+        sr_canvas_init(&v->canvas,KF_W,KF_H) &&
+        kilix_asset_cache_init(&v->cache,KC_MAX_ART,mb*1024*1024) &&
         (!fighter_root || load_bank(v,fighter_root,&fighter,0,true)) &&
         load_bank(v,root,theme,fighter_root?KC_ALT:0,false);
     if (!ok) { kf_paint_free(v); return false; }
@@ -199,6 +208,21 @@ static inline unsigned mix_rgb(unsigned a,unsigned b,unsigned t)
     return rb|g;
 }
 
+/* Remap the narrow red hue band, keeping the source highlights, seams
+ * and shadows. Ramp to zero near skin and orange fur. Work on filtered
+ * samples so a second copy of each RGBA atlas is unnecessary. */
+static inline unsigned blue_ink(unsigned rgb)
+{
+    int r=(int)(rgb>>16),g=(int)((rgb>>8)&255u),b=(int)(rgb&255u);
+    int spread=g>b?g-b:b-g;
+    int chroma=r-(g>b?g:b);
+    int amount=8*(chroma-4*spread);
+    if (amount<=0) return rgb;
+    unsigned cool=(unsigned)(b+chroma/15)<<16 |
+                  (unsigned)(g+chroma*2/5)<<8 | (unsigned)r;
+    return amount<256?mix_rgb(rgb,cool,(unsigned)amount):cool;
+}
+
 void kf_stamp(kf_paint *v,kilix_asset_region s,int x,int y,int w,int h,
               int dir,int alpha,unsigned tint,int blend)
 {
@@ -241,6 +265,7 @@ void kf_stamp(kf_paint *v,kilix_asset_region s,int x,int y,int w,int h,
                 for (int k=0;k<3;++k)
                     color=(color<<8)|((p[k]*wp+q[k]*wq+r[k]*wr+t[k]*wt)/sum);
             }
+            if (v->blue_ink) color=blue_ink(color);
             if (blend>0) color=mix_rgb(color,tint,(unsigned)blend);
             if (opacity<255) color=mix_rgb(*dst,color,opacity);
             *dst=0xff000000u|color;

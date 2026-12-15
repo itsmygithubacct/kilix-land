@@ -46,5 +46,20 @@ int main(void)
     kf_stripe(&view,-24,0,24,24,GOLD);
     assert(a[6*W+50] && !a[6*W+49] && !a[6*W+51]);
     puts("PASS fixed menu paint pattern");
+
+    /* Team colors affect scarlet gloves. Fur, skin, highlights and fully
+     * transparent pixels keep their original appearance on both sides. */
+    const uint8_t ink[]={242,15,15,255, 244,119,19,255, 237,153,103,255,
+                         254,254,253,255, 240,4,4,0};
+    kilix_asset_region strip={.pixels=ink,.width=5,.height=1,.stride=20};
+    memset(a,0,sizeof a);
+    kf_stamp(&view,strip,0,0,5,1,1,255,0,0);
+    view.blue_ink=true;
+    kf_stamp(&view,strip,0,1,5,1,-1,255,0,0);
+    assert((a[0]&0xffffffu)==0xf20f0fu && (a[W+4]&255u)==242);
+    assert((a[W+4]>>16&255u)<40);
+    for (int i=1;i<5;i++) assert(a[i]==a[W+4-i]);
+    assert(!a[4] && !a[W]);
+    puts("PASS optional blue ink, unmodified warm colors, mirroring and alpha");
     return 0;
 }

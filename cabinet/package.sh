@@ -11,7 +11,7 @@ trap 'rm -rf -- "$stage"' EXIT
 trap 'exit 1' INT TERM HUP
 root=$stage/kilix-arcade
 install -d "$root/licenses" "$root/assets"
-install -m 755 -s kilix-fighter kilix-wrestling "$root/"
+install -m 755 -s kilix-fighter kilix-wrestling kilix-boxing "$root/"
 install -m 644 LICENSE "$root/LICENSE"
 install -m 644 assets/LICENSE "$root/assets/LICENSE"
 install -m 644 cabinet/PLAY.md "$root/README.md"
@@ -26,7 +26,7 @@ do
     install -m 644 "$lib/LICENSE" "$root/licenses/$(basename "$lib").txt"
 done
 
-for game in fighter wrestling
+for game in fighter wrestling boxing
 do
     dir="assets/$game"
     install -d "$root/$dir/art" "$root/$dir/audio"
@@ -36,11 +36,12 @@ do
 done
 
 # Run from a different working directory to catch missing runtime data.
-unset KILIX_FIGHTER_ASSETS KILIX_WRESTLING_ASSETS
+unset KILIX_FIGHTER_ASSETS KILIX_WRESTLING_ASSETS KILIX_BOXING_ASSETS
 (
     cd "$stage"
     ./kilix-arcade/kilix-fighter --headless 1800
     ./kilix-arcade/kilix-wrestling --headless 1800
+    ./kilix-arcade/kilix-boxing --headless 1800
 )
 name=kilix-arcade-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m).tar.gz
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \

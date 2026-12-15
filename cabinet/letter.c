@@ -124,6 +124,12 @@ int kf_width(int height,const char *s)
     return w;
 }
 
+int kc_fit(int height,int max_width,const char *s)
+{
+    while (height>1 && kf_width(height,s)+height/6>max_width) --height;
+    return height;
+}
+
 static int align_x(int align,int x,int width)
 {
     if (align==CENTER) x-=width/2;

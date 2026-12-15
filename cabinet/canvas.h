@@ -22,14 +22,17 @@ typedef struct kf_paint {
     unsigned tick;
     int dx,dy;
     bool motion;
+    /* Optional second-team ink for sprite sheets with scarlet accents. */
+    bool blue_ink;
 } kf_paint;
 
-/* A standalone game supplies one bank. A game extending Fighter can
- * substitute its stages, add a second sheet per player and one guest. */
+/* A second set of poses may use a prefix in the game's own bank or
+ * extend the original Fighter cast with game-specific sheets. */
 typedef struct kc_theme {
     const char *game;
     const char *scenes[KF_WORLDS+3];
     unsigned scene_height;
+    const char *pose_prefix;
 } kc_theme;
 
 bool kc_paint_init(kf_paint *v,const char *root,const kc_theme *theme,
@@ -54,6 +57,7 @@ void kf_type(kf_paint *v,int align,int x,int y,int height,unsigned color,
 void kf_head(kf_paint *v,int align,int x,int y,int height,unsigned color,
              const char *text);
 int kf_width(int height,const char *text);
+int kc_fit(int height,int max_width,const char *text);
 void kf_number(char *dst,size_t size,int value);
 void kf_text_init(void);
 

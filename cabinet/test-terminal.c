@@ -62,7 +62,7 @@ static bool exchange(kilix_test_pty *pty,pid_t child)
             break;
         }
         case 3:
-            /* Ctrl+C closes either game regardless of its menu shortcuts. */
+            /* Ctrl+C closes every game regardless of its menu shortcuts. */
             if (!send_input(master,"\033[99;5:1u\033[99;5:3u")) return false;
             break;
         case 4: return true;
@@ -89,6 +89,7 @@ int main(int argc,char **argv)
         unsetenv("KILIX_FIGHTER_ASSETS");
         setenv("KITTYFB_TRANSPORT","inline",1);
         unsetenv("KILIX_WRESTLING_ASSETS");
+        unsetenv("KILIX_BOXING_ASSETS");
         execl(argv[1],argv[1],"--no-save","--no-audio","--no-pads",
               (char *)NULL);
         _exit(126);

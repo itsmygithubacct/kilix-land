@@ -6,7 +6,7 @@
 bool kw_paint_init(kf_paint *v,const char *root,const char *fighter_root)
 {
     static const kc_theme wrestling={
-        "kilix-wrestling",{"foundry","grid","spire","orbit","title","logo","referee"},342
+        "kilix-wrestling",{"foundry","grid","spire","orbit","title","logo","referee"},342,NULL
     };
     if (!fighter_root || !kc_paint_init(v,root,&wrestling,fighter_root)) return false;
     if (sr_canvas_init(&v->layer,KF_W,KF_H)) return true;
