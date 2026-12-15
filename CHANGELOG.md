@@ -24,6 +24,8 @@
 
 ### Fixed
 
+- In Wrestling, Esc opens the pause menu and closes it again. Q is unbound.
+  Repeated Esc presses on the title screen leave the game open.
 - Fighter now draws the same menu paint flecks in GCC and Clang builds.
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the

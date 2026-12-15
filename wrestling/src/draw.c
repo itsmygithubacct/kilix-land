@@ -183,7 +183,7 @@ static void hint_bar(kf_paint *v,const kw_game *g)
         kf_slab(v,i?933:14,495,6,34,9,team_colors[i],255);
         const char *hint=hints(g,i);
         if (g->screen==DEMO)
-            hint=i?"Any key to play":venues[g->match.stage];
+            hint=i?"Esc   Main menu":venues[g->match.stage];
         if (g->mode==PRACTICE && g->screen!=DEMO && i) {
             static const char *const lesson[]={
                 "Move up or down","G twice to slam","G then H to whip",

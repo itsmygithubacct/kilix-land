@@ -351,7 +351,7 @@ static void guide(kf_paint *v,const kw_game *g)
          {"Championship","Defeat five challengers. A loss costs ten percent of your score."},
          {"Practice","M changes dummy. V shows reach. T resets the ring."},
          {"Pad shortcuts","Start pauses. The bumpers switch dummy and reset in practice."},
-         {"Menus","P pauses. Enter confirms. Esc returns. Q quits."}}
+         {"Menus","Esc or P pauses. To quit, choose Main menu, then Exit."}}
     };
     _Static_assert(sizeof pages/sizeof *pages==GUIDE_PAGES,"guide count");
     _Static_assert(sizeof topics/sizeof *topics==GUIDE_PAGES,"topic count");
@@ -449,7 +449,7 @@ void kw_menus(kf_paint *v,const kw_game *g)
         panel(v,287,98,386,342,GOLD);
         kf_head(v,CENTER,480,126,29,SUN,"Time out");
         buttons(v,g);
-        footer(v,"P   Resume     F1   How to play","Enter   Select");
+        footer(v,"Esc / P   Resume     F1   How to play","Enter   Select");
         break;
     default: break;
     }

@@ -1,6 +1,6 @@
 #include "controller.h"
 
-static unsigned binding(uint32_t k,int *side)
+static unsigned binding(uint32_t k,int *side,bool q_quits)
 {
     if (k>='A' && k<='Z') k+='a'-'A';
     *side=0;
@@ -13,7 +13,7 @@ static unsigned binding(uint32_t k,int *side)
     case 'g': return FOOT;
     case 'h': return ART;
     case 'r': return GUARD;
-    case 'q': return QUIT;
+    case 'q': return q_quits?QUIT:0;
     case 'p': return PAUSE;
     case 't': return RESET;
     case 'v': return BOXES;
@@ -37,7 +37,7 @@ static unsigned binding(uint32_t k,int *side)
     }
 }
 
-void kf_input_event(kf_input *in,const kittyin_event *ev)
+void kf_input_event(kf_input *in,const kittyin_event *ev,bool q_quits)
 {
     if (ev->kind==KITTYIN_EVENT_FOCUS && !ev->data.focus.focused) {
         *in=(kf_input){.focus_lost=true};
@@ -46,7 +46,7 @@ void kf_input_event(kf_input *in,const kittyin_event *ev)
     if (ev->kind!=KITTYIN_EVENT_KEY) return;
     const kittykb_event *e=&ev->data.key;
     int side=0;
-    unsigned bit=binding(e->key,&side);
+    unsigned bit=binding(e->key,&side,q_quits);
     if ((e->key=='c' || e->key=='C') && (e->modifiers & KITTYKB_MOD_CTRL))
         bit=QUIT;
     if (!bit) return;

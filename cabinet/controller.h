@@ -26,7 +26,7 @@ typedef struct kf_input {
     bool mouse_click, mouse_move;
 } kf_input;
 
-void kf_input_event(kf_input *in, const kittyin_event *event);
+void kf_input_event(kf_input *in,const kittyin_event *event,bool q_quits);
 void kf_input_pad(kf_input *in, const kittyin_gamepad_event *event);
 /* Read both layouts once per tick. Pointer hit testing belongs to each game.
  * In a solo match either player layout can drive the first actor. */

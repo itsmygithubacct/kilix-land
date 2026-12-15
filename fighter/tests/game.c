@@ -31,7 +31,7 @@ static void click(int x,int y)
 static void key(uint32_t code,uint8_t action)
 {
     kittyin_event ev={.kind=KITTYIN_EVENT_KEY,.data.key={.key=code,.action=action}};
-    kf_input_event(&in,&ev);
+    kf_input_event(&in,&ev,true);
 }
 
 static void tap(uint32_t code)
@@ -93,7 +93,7 @@ static void controls(void)
     key('k',KITTYKB_ACTION_PRESS);
     kf_input_step(&in,&a);
     assert(a.bout.p[0].move==LIGHT && a.bout.p[1].move==ROUNDHOUSE);
-    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS});
+    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS},true);
     kf_input_step(&in,&a);
     assert(a.screen==BREAK && !in.keyboard[0].held && !in.keyboard[1].held);
     kf_bout saved=a.bout;

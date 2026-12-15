@@ -24,9 +24,9 @@ static void tap(uint32_t key)
 {
     kittyin_event ev={.kind=KITTYIN_EVENT_KEY,
         .data.key={.key=key,.action=KITTYKB_ACTION_PRESS}};
-    kf_input_event(&in,&ev);
+    kf_input_event(&in,&ev,false);
     ev.data.key.action=KITTYKB_ACTION_RELEASE;
-    kf_input_event(&in,&ev);
+    kf_input_event(&in,&ev,false);
     kw_input_step(&in,&g);
 }
 
@@ -84,7 +84,7 @@ static void controls(void)
     for (int i=0;i<13;++i) kw_input_step(&in,&g);
     assert(g.match.p[0].pos.y<0 && g.match.p[1].pos.y>0);
     assert(g.match.p[0].pos.x> -152*U && g.match.p[1].pos.x<152*U);
-    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS});
+    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS},false);
     kw_input_step(&in,&g);
     assert(g.screen==PAUSED && !in.keyboard[0].held && !in.keyboard[1].held);
     kw_match backup=g.match;
@@ -131,13 +131,55 @@ static void controls(void)
     tap('t');
     in.legacy=true;
     kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_KEY,
-        .data.key={.key='s',.action=KITTYKB_ACTION_PRESS}});
+        .data.key={.key='s',.action=KITTYKB_ACTION_PRESS}},false);
     for (int i=0;i<20;++i) kw_input_step(&in,&g);
     assert(g.match.p[0].pos.y>0 && !in.keyboard[0].held);
     tap('q');
-    assert(g.quit);
+    assert(!g.quit && g.screen==RING);
     in=(kf_input){0};
     puts("PASS menu navigation, keyboard, two pads, pointer, focus, legacy input and practice");
+}
+
+static void menu_keys(void)
+{
+    kw_init(&g,KW_SEED);
+    idle(30);
+    tap('q');
+    tap('Q');
+    assert(g.screen==TITLE && g.idle==32 && !g.quit);
+    idle(DEMO_TICKS-32);
+    tap('q');
+    assert(g.screen==DEMO && !g.quit);
+    tap(KITTYKB_KEY_ESCAPE);
+    assert(g.screen==TITLE);
+    for (int i=0;i<3;++i) tap(KITTYKB_KEY_ESCAPE);
+    assert(g.screen==TITLE && !g.quit);
+    click(TITLE,LOCAL);
+    tap('q');
+    assert(g.screen==PICK && !g.quit);
+    tap(KITTYKB_KEY_ENTER);
+    tap(KITTYKB_KEY_ENTER);
+    tap(KITTYKB_KEY_ENTER);
+    assert(g.screen==FACEOFF);
+    tap(KITTYKB_KEY_ENTER);
+    idle(WALK_IN+7);
+    unsigned tick=g.match.tick;
+    tap('q');
+    assert(!g.quit && g.screen==RING && g.match.tick==tick+1);
+    kw_match before=g.match;
+    tap(KITTYKB_KEY_ESCAPE);
+    assert(g.screen==PAUSED && g.cursor==0);
+    tap('Q');
+    idle(90);
+    assert(g.screen==PAUSED && !g.quit);
+    tap(KITTYKB_KEY_ESCAPE);
+    assert(g.screen==RING && !memcmp(&before,&g.match,sizeof before));
+    tap(KITTYKB_KEY_ESCAPE);
+    click(PAUSED,4);
+    assert(g.screen==TITLE);
+    click(TITLE,EXIT_GAME);
+    assert(g.quit);
+    puts("PASS Q stays unbound, Esc pauses and resumes, Exit quits");
 }
 
 static void approach(void)
@@ -414,6 +456,7 @@ static void graphics(void)
 int main(void)
 {
     controls();
+    menu_keys();
     gym();
     tour();
     persistence();

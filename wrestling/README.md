@@ -25,10 +25,14 @@ and arena, then hold D until you meet Blackfrost Ram. Press G to grapple,
 G again to slam, then G as the Ram lands. Watch the referee count to three.
 Press T to reset. This time try W + G during the grapple for a suplex.
 
+Press **Esc** in a match or practice to open the pause menu. Press Esc
+again to resume, or choose **Main menu** and then **Exit** to quit.
+Q is unbound.
+
 Use the arrows or WASD in the menus. Enter, Space or Strike confirms a
 selection. Esc or Grapple goes back. You can also click menu items. F1
-opens the guide, P or Esc pauses play and Q quits. An idle title starts a
-demonstration after 25 seconds. Press a key to return to the menu.
+opens the guide. An idle title starts a demonstration after 25 seconds.
+Press Esc to return to the menu.
 
 | Action | Player 1 | Player 2 | Gamepad |
 | --- | --- | --- | --- |

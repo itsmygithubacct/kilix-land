@@ -86,7 +86,7 @@ static void event(kilix_game_host *host,void *user,const kittyin_event *ev)
     if (ev->kind==KITTYIN_EVENT_MOUSE) mouse(app,&host->terminal,&ev->data.mouse);
     else {
         app->game.input.legacy=!kittyts_has_release_events(&host->terminal);
-        kf_input_event(&app->game.input,ev);
+        kf_input_event(&app->game.input,ev,app->driver->q_quits);
     }
 }
 
@@ -178,12 +178,15 @@ static void usage(FILE *out,const kc_driver *d)
           "       %s --headless TICKS | --render-test DIRECTORY\n"
           "       %s --help | --version\n\n"
           "Play in a terminal supporting Kitty graphics and keyboard events.\n"
-          "Choose with arrows and Enter. Esc returns, F1 shows moves, P pauses, Q quits.\n"
+          "Choose with arrows and Enter. Esc goes back. F1 shows moves.\n"
+          "Esc or P opens the pause menu. %s\n"
           "P1  WASD + F G H R      P2  Arrows + J K L I\n"
           "%s\n"
           "--headless and --render-test run deterministically without input or saves.\n"
           "%s may specify a directory containing manifest.json.\n",
-          d->version,d->id,d->id,d->id,d->controls,d->env);
+          d->version,d->id,d->id,d->id,
+          d->q_quits?"Q quits.":"Choose Exit from the main menu to quit.",
+          d->controls,d->env);
 }
 
 int kc_run(int argc,char **argv,const kc_driver *d,void *state)

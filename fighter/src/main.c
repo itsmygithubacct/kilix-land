@@ -44,7 +44,7 @@ int main(int argc,char **argv)
 {
     static kf_arcade game;
     static const kc_driver driver={
-        .id="kilix-fighter",.version="Kilix Fighter 0.1.0",
+        .id="kilix-fighter",.version="Kilix Fighter 0.1.0",.q_quits=true,
         .env="KILIX_FIGHTER_ASSETS",.asset_dir="assets/fighter",
         .installed_dir="../share/kilix-fighter",
         .controls="    Movement, hand, foot, signature, guard. Either layout works solo.",

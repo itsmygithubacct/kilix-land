@@ -11,8 +11,12 @@ keyboard press and release events. Open a plain terminal tab outside tmux.
 ```
 
 Use the arrow keys or WASD to move through menus, Enter to choose, Esc to
-go back and F1 for help. P pauses a match. Q quits. Both keyboard layouts
-work in solo mode. Two players can share a keyboard or use gamepads.
+go back and F1 for help. Esc or P opens the pause menu during a match.
+Both keyboard layouts work in solo mode. Two players can share a keyboard
+or use gamepads.
+
+In Wrestling, press Esc again to resume or choose **Main menu** and then
+**Exit** to quit. Q is unbound in Wrestling. In Fighter, Q quits.
 
 | Action | Player one | Player two |
 | --- | --- | --- |

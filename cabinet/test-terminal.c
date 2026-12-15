@@ -62,7 +62,8 @@ static bool exchange(kilix_test_pty *pty,pid_t child)
             break;
         }
         case 3:
-            if (!send_input(master,"\033[113;1:1u\033[113;1:3u")) return false;
+            /* Ctrl+C closes either game regardless of its menu shortcuts. */
+            if (!send_input(master,"\033[99;5:1u\033[99;5:3u")) return false;
             break;
         case 4: return true;
         }

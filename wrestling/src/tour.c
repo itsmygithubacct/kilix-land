@@ -325,10 +325,8 @@ void kw_step(kw_game *g,const kf_keys keys[2])
     case TITLE:
         if (tap) g->idle=0;
         if (tap&HELP) { help(g,TITLE); break; }
-        if (cancel) {
-            if (c==EXIT_GAME) g->quit=true;
-            else { g->cursor=EXIT_GAME; play(g,CANCEL); }
-        } else if (ok) {
+        if (cancel) break;
+        if (ok) {
             g->menu=c;
             if (c<MODES) {
                 g->mode=(kw_mode)c;
