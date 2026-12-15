@@ -16,6 +16,11 @@ for id in kilix badger keeper hare ram rook cipher patch mara kestrel \
 do
     build/fighter/pack "$source_dir/$id.png" "$out/$id.png"
 done
+# Match the losslessly recompressed release sheets.
+for id in hare pip ram
+do
+    magick "$out/$id.png" -define png:compression-level=9 -strip "PNG32:$out/$id.png"
+done
 for scene in hearthmarket nullmarket emberlight mapleloop title
 do
     size=1024x576

@@ -16,6 +16,8 @@ for id in kilix badger keeper hare ram rook cipher patch mara kestrel \
 do
     build/wrestling/pack "$source_dir/$id.png" "$out/$id.png" wrestling
 done
+# Match the losslessly recompressed release sheet.
+magick "$out/kilix.png" -define png:compression-level=9 -strip "PNG32:$out/kilix.png"
 build/wrestling/pack "$source_dir/referee.png" "$out/referee.png" referee
 for id in foundry grid spire orbit
 do

@@ -9,7 +9,7 @@
     {
       "id": "kilix",
       "path": "art/kilix.png",
-      "sha256": "ebb701b99637b751b084a87a047f5e1735ab1c5bd49cf7a48de447e6d4bb7156",
+      "sha256": "14dbe3a50213cd81862d3f8a5d083992aa3b9cee8337bf8bc4ccfe1a8670dafc",
       "alpha_required": true,
       "grid": {
         "columns": 4,

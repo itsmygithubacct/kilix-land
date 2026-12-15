@@ -51,7 +51,7 @@
     {
       "id": "hare",
       "path": "art/hare.png",
-      "sha256": "158ddb006c84a390b69455633771a1d5d96072917a033ce23f119431dc4f8f0d",
+      "sha256": "2eb4753f14acc1d634d4f4a78893c4b89b68d5cea04a5f8ef35d011656cb4575",
       "alpha_required": true,
       "grid": {
         "columns": 4,
@@ -65,7 +65,7 @@
     {
       "id": "ram",
       "path": "art/ram.png",
-      "sha256": "dff046d38c939cc7fb2e1f290ddc5850bf39c4b78e3795e8b8a36547bc1a6acc",
+      "sha256": "ccffd71b0a13af93f22bbc018ee00ba4e2d1c18649183d1a167b08ecfcd3ace1",
       "alpha_required": true,
       "grid": {
         "columns": 4,
@@ -219,7 +219,7 @@
     {
       "id": "pip",
       "path": "art/pip.png",
-      "sha256": "3a23c801c74b2b1913b0116b1bb9f667b1da4b8364ac78651121350238019626",
+      "sha256": "273d9eedb6fc48fa7623a215d0ae464c1db3cd15e4d4b982e19e26ffade11206",
       "alpha_required": true,
       "grid": {
         "columns": 4,
