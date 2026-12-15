@@ -1792,8 +1792,9 @@ static int run_interactive(void)
     kittyin_gamepads_init(&gamepads);
     kittyts_session_init(&terminal_session);
     kittyts_options_init(&terminal_options);
-    terminal_options.framebuffer.min_width = 800;
-    terminal_options.framebuffer.min_height = 450;
+    /* A 800 by 450 window loses partial cells and the prompt row. */
+    terminal_options.framebuffer.min_width = 760;
+    terminal_options.framebuffer.min_height = 410;
     terminal_options.framebuffer.max_width = 1280;
     terminal_options.framebuffer.max_height = 720;
     terminal_options.mouse_tracking = KITTYIN_MOUSE_TRACKING_MOTION;

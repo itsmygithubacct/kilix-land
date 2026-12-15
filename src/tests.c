@@ -839,7 +839,9 @@ static int title_row_at(land_app *app, const ki_td_view *view, int screen_x,
 static bool pointer_offsets(void)
 {
     static land_app app;
-    static const int sizes[][2] = {{800, 450}, {1280, 720}, {960, 540}};
+    static const int sizes[][2] = {
+        {800, 450}, {1280, 720}, {960, 540}, {792, 432}, {760, 410},
+    };
     static const int origins[][2] = {{0, 0}, {13, 7}};
     size_t size;
     size_t origin;
@@ -895,7 +897,7 @@ int land_test_app(const char *directory)
         !app_flow(directory))
         return EXIT_FAILURE;
     (void)printf("PASS app input=keys+mouse+pad pad-buttons=8 "
-                 "pointer=800x450,1280x720,960x540 title=menus "
+                 "pointer=800x450,1280x720,960x540,792x432,760x410 title=menus "
                  "settings=persisted help=4-pages "
                  "pause=freezes click-to-talk=yes trial=results+records "
                  "continue=restored attract=demo-only\n");
