@@ -15,7 +15,8 @@ typedef struct kc_host {
     kf_paint paint;
     kilix_game_audio audio;
     kilixstate_store store;
-    int save_screen, retry_ticks;
+    unsigned save_screen;
+    int retry_ticks;
     bool silent, transient, demo, no_pads, playing, quit, save_error;
     char root[4096], audio_error[256];
 } kc_host;
@@ -31,7 +32,7 @@ typedef struct kc_driver {
     bool (*preview)(kf_paint *,const char *);
 } kc_driver;
 
-bool kc_save_due(kc_host *h,int screen,bool dirty);
+bool kc_save_due(kc_host *h,unsigned screen,bool dirty);
 int kc_run(int argc,char **argv,const kc_driver *driver,void *state);
 
 #endif

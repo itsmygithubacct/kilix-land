@@ -98,7 +98,7 @@ static void learning_curve(void)
         } else wins[d]+=m.winner==0;
     }
     printf("Slam only wins %d/%d/%d of %d, earliest Rookie loss %.1fs\n",
-           wins[0],wins[1],wins[2],N,(double)first/KF_HZ);
+           wins[0],wins[1],wins[2],N,(double)first/(double)KF_HZ);
     assert(first>=10*KF_HZ);
     assert(wins[0]>wins[1] && wins[1]>wins[2]);
     assert(wins[0]>N*8/10 && wins[0]<N && wins[1]<N*9/10 && wins[2]<N*2/3);

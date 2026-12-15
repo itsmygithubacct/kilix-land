@@ -43,7 +43,7 @@ static bool start(kilix_game_host *host,void *user)
 /* Retry transient failures at a screen boundary or after three seconds
  * of continuous play. Shutdown always makes one final attempt. A store
  * closed after a format error must stay closed for this whole session. */
-bool kc_save_due(kc_host *h,int screen,bool dirty)
+bool kc_save_due(kc_host *h,unsigned screen,bool dirty)
 {
     if (h->transient || !h->store.initialized || !dirty) return false;
     if (h->save_error && h->save_screen==screen && h->retry_ticks>0) {
