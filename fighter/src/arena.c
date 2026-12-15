@@ -300,11 +300,13 @@ static void hud(kf_paint *v,const kf_arcade *a)
         kf_slab(v,324,80,310,46,8,INK,226);
         snprintf(text,sizeof text,"%s    %d DMG    %d BEST",kf_move_name(p),p->last_damage,p->best_combo);
         kf_type(v,CENTER,480,87,13,IVORY,text);
-        snprintf(text,sizeof text,"M  Dummy  /  %s",kf_dummies[a->dummy]);
+        const kf_labels *k=kf_controls(a->layout[0],0);
+        snprintf(text,sizeof text,"%s  Dummy  /  %s",k->mode,kf_dummies[a->dummy]);
         kf_caption(v,CENTER,480,104,GOLD,text);
-        kf_slab(v,356,484,237,40,10,INK,227);
-        kf_caption(v,CENTER,480,486,IVORY,"T  Reset      V  Boxes");
-        kf_caption(v,CENTER,480,503,MUTED,"F1  Moves     P  Pause");
+        kf_slab(v,305,484,340,40,10,INK,227);
+        snprintf(text,sizeof text,"%s  Reset     %s  Boxes     %s  Pause",k->reset,k->boxes,k->pause);
+        kf_caption(v,CENTER,480,486,IVORY,text);
+        kf_caption(v,CENTER,480,503,MUTED,"Hold left or right to reset at a wall");
     } else {
         kf_slab(v,363,490,226,30,10,INK,218);
         if (a->screen==DEMO) snprintf(text,sizeof text,"DEMO  /  PRESS START");

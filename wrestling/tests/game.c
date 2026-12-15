@@ -24,9 +24,9 @@ static void tap(uint32_t key)
 {
     kittyin_event ev={.kind=KITTYIN_EVENT_KEY,
         .data.key={.key=key,.action=KITTYKB_ACTION_PRESS}};
-    kf_input_event(&in,&ev,false);
+    kf_input_event(&in,&ev);
     ev.data.key.action=KITTYKB_ACTION_RELEASE;
-    kf_input_event(&in,&ev,false);
+    kf_input_event(&in,&ev);
     kw_input_step(&in,&g);
 }
 
@@ -87,9 +87,10 @@ static void controls(void)
     for (int i=0;i<13;++i) kw_input_step(&in,&g);
     assert(g.match.p[0].pos.y<0 && g.match.p[1].pos.y>0);
     assert(g.match.p[0].pos.x> -152*U && g.match.p[1].pos.x<152*U);
-    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS},false);
+    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS});
     kw_input_step(&in,&g);
     assert(g.screen==PAUSED && !in.keyboard[0].held && !in.keyboard[1].held);
+    kf_input_focus(&in,true);
     kw_match backup=g.match;
     tap(KITTYKB_KEY_F1);
     assert(g.screen==GUIDE);
@@ -138,8 +139,8 @@ static void controls(void)
     tap('t');
     in.legacy=true;
     kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_KEY,
-        .data.key={.key='s',.action=KITTYKB_ACTION_PRESS}},false);
-    for (int i=0;i<20;++i) kw_input_step(&in,&g);
+        .data.key={.key='s',.action=KITTYKB_ACTION_PRESS}});
+    for (int i=0;i<36;++i) kw_input_step(&in,&g);
     assert(g.match.p[0].pos.y>0 && !in.keyboard[0].held);
     tap('q');
     assert(!g.quit && g.screen==RING);

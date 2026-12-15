@@ -16,8 +16,25 @@ go back and F1 for help. Esc or P opens the pause menu during a match.
 Both keyboard layouts work in solo mode. Two players can share a keyboard
 or use gamepads.
 
-In Boxing and Wrestling, press Esc again to resume or choose **Main
-menu** and then **Exit** to quit. Q is unbound in both. In Fighter, Q quits.
+Press Esc again to resume or choose **Main menu** and then **Exit**
+(**Quit** in Fighter). Q is unbound in all three games.
+
+When the terminal reports physical keyboard positions, movement follows
+the WASD positions even on another layout. Legacy terminals without release
+events estimate held movement until repeat starts. Use a Kitty keyboard
+protocol terminal or a controller for precise releases.
+
+### Controllers
+
+The games assign up to two pads from Linux `js0` through `js3`. To choose
+which pad drives each side, set `KILIX_PAD1` or `KILIX_PAD2` to its device
+number. For example, `KILIX_PAD1=3 KILIX_PAD2=0 ./kilix-wrestling` assigns
+`js3` to player one and `js0` to player two. For a different button order,
+append eight unique button numbers for A, B, X, Y, LB, RB, Select and Start,
+as in `KILIX_PAD1=2:1,2,0,3,4,5,8,9`. The left stick and D-pad use axis
+pairs 0/1 and 6/7. The on-screen prompts follow the last layout used.
+Losing terminal focus pauses a match. Release and press a button again
+after returning to choose a menu item.
 
 | Action | Player one | Player two |
 | --- | --- | --- |
@@ -49,7 +66,8 @@ Choose Practice, a wrestler, an opponent and a venue. Approach your
 opponent at the same depth. Press G to grapple, then press G again for a
 slam. Once they land, press G to pin or H for a submission. Hold S as you
 start a pin or submission to pull your rival off the ropes. Use F1 for
-whips, reversals and other moves.
+whips, reversals and other moves. Press Enter in Practice or cycle LB to
+Coach to practice kick-outs, reversals and blocking. Use T or RB to retry.
 
 To escape a pin, press your strike button as the marker passes through
 the green zone. During a submission, both players tap the direction shown

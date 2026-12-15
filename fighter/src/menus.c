@@ -349,7 +349,7 @@ static void guide(kf_paint *v,const kf_arcade *a)
             {"Signature","P1   H           P2   L             Pad   X"},
             {"Guard","P1   R           P2   I             Pad   Y"},
             {"Pause","P or Esc / Start. Press F1 in a fight for this guide."},
-            {"Menus","Enter or Hand to choose. Esc or Foot to return. Q quits."},
+            {"Menus","Enter or Hand to choose. Esc or Foot to return."},
             {"Local versus","One keyboard or two pads. Solo accepts either layout."}
         },{
             {"Movement","Up jumps. Down crouches. Tap a direction twice to dash."},
@@ -368,7 +368,7 @@ static void guide(kf_paint *v,const kf_arcade *a)
             {"Arcade","Five matches. A continue keeps 75% of your points."},
             {"Training","M / LB cycles stand, high guard, low guard and CPU."},
             {"Show boxes","V / Back shows hurt, attack and projectile regions."},
-            {"Reset","T / RB restarts training. Idle refills life and power."}
+            {"Reset","T / RB resets. Hold left or right for the corner."}
         }
     };
     static const char *const title[]={"Controls","Moves","Combos and play"};

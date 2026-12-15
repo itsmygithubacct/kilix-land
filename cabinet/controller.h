@@ -10,23 +10,39 @@ enum kf_button {
 };
 typedef struct kf_keys { unsigned held, tap; } kf_keys;
 
+typedef enum kf_layout { KF_DEFAULT, KF_WASD, KF_ARROWS, KF_PAD } kf_layout;
+typedef struct kf_labels {
+    const char *left,*right,*up,*down,*hand,*foot,*art,*guard;
+    const char *mode,*reset,*boxes,*ok,*back,*pause;
+} kf_labels;
+const kf_labels *kf_controls(kf_layout layout,int side);
+
 typedef struct kf_pad {
     int axis[8];
-    unsigned held, tap;
+    unsigned held, tap, device;
 } kf_pad;
+typedef struct kf_pad_map {
+    unsigned device;
+    uint8_t button[8];
+} kf_pad_map;
 
 typedef struct kf_input {
     kf_keys keyboard[2];
     kf_pad pad[2];
+    kf_pad_map map[2];
+    kf_layout source[2], solo;
     int repeat[2];
     unsigned repeat_direction[2];
-    bool focus_lost, legacy;
+    bool focus_lost, unfocused, legacy;
     uint8_t expires[2][8];
     int mouse_x, mouse_y;
     bool mouse_click, mouse_move;
 } kf_input;
 
-void kf_input_event(kf_input *in,const kittyin_event *event,bool q_quits);
+bool kf_map_pads(kf_input *in,const char *first,const char *second);
+void kf_input_event(kf_input *in,const kittyin_event *event);
+void kf_input_focus(kf_input *in,bool focused);
+void kf_input_layout(const kf_input *in,kf_layout layout[2],bool local);
 void kf_input_pad(kf_input *in, const kittyin_gamepad_event *event);
 /* Read both layouts once per tick. Pointer hit testing belongs to each game.
  * In a solo match either player layout can drive the first actor. */

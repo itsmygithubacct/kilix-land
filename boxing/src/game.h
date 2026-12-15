@@ -42,6 +42,7 @@ typedef struct kb_game {
     kb_school school;
     kb_save save;
     kb_screen screen, paused_from, guide_from;
+    kf_layout layout[2];
     kb_mode mode;
     kb_lesson lesson;
     int choice, home, saved_choice, side, fighter[2], venue, rounds, length, level;

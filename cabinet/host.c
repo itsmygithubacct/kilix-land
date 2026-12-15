@@ -98,10 +98,11 @@ static void mouse(application *app,kittyts_session *term,const kittyin_mouse_eve
 static void event(kilix_game_host *host,void *user,const kittyin_event *ev)
 {
     application *app=user;
-    if (ev->kind==KITTYIN_EVENT_MOUSE) mouse(app,&host->terminal,&ev->data.mouse);
-    else {
+    if (ev->kind==KITTYIN_EVENT_MOUSE) {
+        if (!app->game.input.unfocused) mouse(app,&host->terminal,&ev->data.mouse);
+    } else {
         app->game.input.legacy=!kittyts_has_release_events(&host->terminal);
-        kf_input_event(&app->game.input,ev,app->driver->q_quits);
+        kf_input_event(&app->game.input,ev);
     }
 }
 
@@ -118,7 +119,10 @@ static bool step(kilix_game_host *host,void *user,double dt)
     application *app=user;
     if (host->suspension_count!=app->suspensions) {
         app->suspensions=host->suspension_count;
-        app->game.input=(kf_input){.focus_lost=true};
+        if (!app->game.input.unfocused) {
+            kf_input_focus(&app->game.input,false);
+            kf_input_focus(&app->game.input,true);
+        }
     }
     if (!app->game.quit) {
         app->driver->step(&app->game);
@@ -194,13 +198,13 @@ static void usage(FILE *out,const kc_driver *d)
           "       %s --help | --version\n\n"
           "Play in a terminal supporting Kitty graphics and keyboard events.\n"
           "Choose with arrows and Enter. Esc goes back. F1 shows moves.\n"
-          "Esc or P opens the pause menu. %s\n"
+          "Esc or P opens the pause menu. Quit from the main menu.\n"
+          "KILIX_PAD1 and KILIX_PAD2 select a joystick, e.g. 2 or 2:0,1,2,3,4,5,6,7.\n"
           "P1  WASD + F G H R      P2  Arrows + J K L I\n"
           "%s\n"
           "--headless and --render-test run deterministically without input or saves.\n"
           "%s may specify a directory containing manifest.json.\n",
           d->version,d->id,d->id,d->id,
-          d->q_quits?"Q quits.":"Choose Exit from the main menu to quit.",
           d->controls,d->env);
 }
 
@@ -228,6 +232,17 @@ int kc_run(int argc,char **argv,const kc_driver *d,void *state)
             directory=argv[++i];
             if (!*directory) { usage(stderr,d); return 2; }
         } else { usage(stderr,d); return 2; }
+    }
+    if (!ticks && !directory) {
+        if (!app.game.no_pads &&
+            !kf_map_pads(&app.game.input,getenv("KILIX_PAD1"),getenv("KILIX_PAD2"))) {
+            fprintf(stderr,"Invalid KILIX_PAD profile. Use distinct devices 0-3 and eight unique buttons.\n");
+            return 2;
+        }
+        if (isatty(STDOUT_FILENO)) {
+            printf("Loading %s...\n",d->version);
+            fflush(stdout);
+        }
     }
     if (!kilix_game_data_root_from_executable(d->env,
             d->asset_dir,d->installed_dir,app.game.root,sizeof app.game.root) ||

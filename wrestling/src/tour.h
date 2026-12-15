@@ -29,6 +29,7 @@ typedef struct kw_save {
 
 typedef struct kw_game {
     kw_screen screen, previous;
+    kf_layout layout[2];
     kw_mode mode;
     kw_match match;
     kw_save save;

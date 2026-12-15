@@ -22,7 +22,6 @@ typedef struct kc_host {
 
 typedef struct kc_driver {
     const char *id,*version,*env,*asset_dir,*installed_dir,*controls;
-    bool q_quits;
     bool (*load)(kc_host *);
     void (*start)(kc_host *,uint32_t seed);
     void (*step)(kc_host *);

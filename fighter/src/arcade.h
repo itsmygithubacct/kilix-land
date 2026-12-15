@@ -23,6 +23,7 @@ typedef struct kf_save {
 
 typedef struct kf_arcade {
     kf_screen screen, previous, destination;
+    kf_layout layout[2];
     kf_mode mode;
     kf_bout bout;
     kf_save save;

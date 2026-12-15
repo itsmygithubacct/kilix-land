@@ -142,7 +142,7 @@ static void clock_face(kf_paint *v,const kw_game *g)
     kw_fit(v,CENTER,480,52,13,90,SUN,label);
 }
 
-static const char *hints(const kw_game *g,int i)
+static const char *hints(const kw_game *g,int i,char *text,size_t n)
 {
     const kw_match *m=&g->match;
     const kw_fighter *p=&m->p[i],*q=&m->p[1-i];
@@ -151,28 +151,48 @@ static const char *hints(const kw_game *g,int i)
         if (p->state==ATTACK && p->move!=SPECIAL) return move_names[p->move];
         return wrestlers[p->id].finisher;
     }
-    if (kw_can_cover(p,q)) {
-        if (kw_on_ropes(q)) return i?"DOWN + K   Pull into pin":"S + G   Pull into pin";
-        if (q->grounded) return i?"K   Pin       L   Submission":"G   Pin       H   Submission";
-        return i?"K  Pin    L  Lock    J  Elbow":"G  Pin    H  Lock    F  Elbow";
-    }
-    if (p->state==DOWNED) return "Watch for the pin";
-    if (p->state==WHIPPED) return "Irish whip";
-    if (kw_can_finish(p,q))
-        return i?"L   Finisher":"H   Finisher";
-    if (p->state==SPRINT) return i?"J   Clothesline":"F   Clothesline";
-    if (kw_corner(p)) return i?"L   Top rope splash":"H   Top rope splash";
-    if (q->state==WHIPPED) return i?"J   Catch the rebound":"F   Catch the rebound";
+    const kf_labels *k=kf_controls(g->layout[i],i);
     kd_point grab=kw_range(p,GRAB);
-    if (kw_ready(p) && kw_reach(p,q,151,MAT_Y*2) &&
-        (q->pos.y-p->pos.y>grab.y || p->pos.y-q->pos.y>grab.y)) {
-        if (q->pos.y<p->pos.y) return i?"Up   Line up with P1":"W   Step up to reach";
-        return i?"Down   Line up with P1":"S   Step down to reach";
+    grab.x+=21*U;
+    if (kw_can_cover(p,q)) {
+        if (kw_on_ropes(q)) snprintf(text,n,"%s + %s   Pull into pin",k->down,k->foot);
+        else if (q->grounded) snprintf(text,n,"%s   Pin       %s   Submission",k->foot,k->art);
+        else snprintf(text,n,"%s  Pin    %s  Lock    %s  Elbow",k->foot,k->art,k->hand);
+    } else if (p->state==DOWNED) return "Watch for the pin";
+    else if (p->state==WHIPPED) return "Irish whip";
+    else if (kw_can_finish(p,q)) snprintf(text,n,"%s   Finisher",k->art);
+    else if (p->state==SPRINT) snprintf(text,n,"%s   Clothesline",k->hand);
+    else if (kw_corner(p)) snprintf(text,n,"%s   Top rope splash",k->art);
+    else if (q->state==WHIPPED) snprintf(text,n,"%s   Catch the rebound",k->hand);
+    else if (kw_ready(p) && kw_reach(p,q,151,MAT_Y*2) &&
+             (q->pos.y-p->pos.y>grab.y || p->pos.y-q->pos.y>grab.y))
+        snprintf(text,n,"%s   Line up with rival",q->pos.y<p->pos.y?k->up:k->down);
+    else if (kd_in_range(p->pos,q->pos,grab))
+        snprintf(text,n,"%s   Grapple       %s   Guard",k->foot,k->guard);
+    else snprintf(text,n,"%s  Strike    %s  Grab    %s  Dropkick",k->hand,k->foot,k->art);
+    return text;
+}
+
+static void lesson_hint(const kw_game *g,char *text,size_t n)
+{
+    const kf_labels *k=kf_controls(g->layout[0],0);
+    if (g->dummy!=COACH && g->drill>=KICK_OUT_DRILL && g->drill<DRILLS) {
+        snprintf(text,n,"%s   Defense drills",g->layout[0]==KF_PAD?"LB to Coach":"Enter");
+        return;
     }
-    grab.x+=21*U; /* The initial reach steps forward for seven ticks. */
-    if (kd_in_range(p->pos,q->pos,grab))
-        return i?"K   Grapple       I   Guard":"G   Grapple       R   Guard";
-    return i?"J  Strike    K  Grab    L  Dropkick":"F  Strike    G  Grab    H  Dropkick";
+    switch (g->drill) {
+    case 0: snprintf(text,n,"Move up or down"); break;
+    case 1: snprintf(text,n,"%s twice to slam",k->foot); break;
+    case 2: snprintf(text,n,"%s then %s to whip",k->foot,k->art); break;
+    case 3: snprintf(text,n,"%s up close for finisher",k->art); break;
+    case 4: snprintf(text,n,"%s over rival to pin",k->foot); break;
+    case 5: snprintf(text,n,"%s in a corner to dive",k->art); break;
+    case 6: snprintf(text,n,"%s over rival for a tap out",k->art); break;
+    case KICK_OUT_DRILL: snprintf(text,n,"Tap %s in green to kick out",k->hand); break;
+    case REVERSAL_DRILL: snprintf(text,n,"Tap %s in green to reverse",k->guard); break;
+    case GUARD_DRILL: snprintf(text,n,"Hold %s to block",k->guard); break;
+    default: snprintf(text,n,"All drills complete"); break;
+    }
 }
 
 static void hint_bar(kf_paint *v,const kw_game *g)
@@ -181,37 +201,34 @@ static void hint_bar(kf_paint *v,const kw_game *g)
         int x=i?556:7;
         kf_slab(v,x,493,391,38,12,INK,220);
         kf_slab(v,i?933:14,495,6,34,9,team_colors[i],255);
-        const char *hint=hints(g,i);
+        char text[88];
+        const char *hint=hints(g,i,text,sizeof text);
         if (g->screen==DEMO)
             hint=i?"Esc   Main menu":venues[g->match.stage];
-        if (g->mode==PRACTICE && g->screen!=DEMO && i) {
-            static const char *const lesson[]={
-                "Move up or down","G twice to slam","G then H to whip",
-                "H up close for finisher","G over rival to pin",
-                "H in a corner to dive","H over rival for a tap out",
-                "Tap F in green to kick out","Tap R in green to reverse","Hold R to block",
-                "All drills complete"
-            };
-            _Static_assert(sizeof lesson/sizeof *lesson==DRILLS+1,"gym lesson count");
-            hint=lesson[g->drill];
-            if (g->dummy!=COACH && g->drill>=KICK_OUT_DRILL && g->drill<DRILLS)
-                hint="Enter   Defense drills";
+        else if (g->mode==PRACTICE && (g->dummy==COACH || i)) {
+            if (i) { lesson_hint(g,text,sizeof text); hint=text; }
+            else hint=g->coach_wait?(g->coach_pass?"Good defense":"Try again"):"Watch the coach";
         }
         kw_fit(v,CENTER,x+201,504,16,352,i?SKY:PEARL,hint);
     }
     if (g->match.practice) {
-        kf_slab(v,260,77,434,25,7,INK,219);
-        kf_head(v,CENTER,480,83,13,PEARL,g->dummy==COACH?
-                "Enter  Free practice       T  Retry":"M  Partner    Enter  Defense    V  Range    T  Reset");
+        const kf_labels *k=kf_controls(g->layout[0],0);
+        bool pad=g->layout[0]==KF_PAD;
+        kf_slab(v,243,77,466,25,7,INK,219);
+        const char *title=g->dummy==COACH?
+            (pad?"LB  Free practice       RB  Retry":"Enter  Free practice       T  Retry"):
+            (pad?"LB  Partner / Coach    Select  Range    RB  Reset":
+                 "M  Partner    Enter  Defense    V  Range    T  Reset");
+        kw_fit(v,CENTER,480,83,13,452,PEARL,title);
         if (g->boxes) {
             /* These are effective inputs after both layouts are combined. */
             unsigned bits=g->last[0].held|g->last[0].tap;
-            const char *const name[]={"A","D","W","S","F","G","H","R"};
+            const char *const name[]={k->left,k->right,k->up,k->down,k->hand,k->foot,k->art,k->guard};
             for (unsigned i=0;i<8;++i) {
-                int x=354+(int)i*32;
+                int x=276+(int)i*51;
                 bool on=(bits&(1u<<i))!=0;
-                kf_slab(v,x,106,27,23,5,on?SUN:INK,on?255:214);
-                kf_type(v,CENTER,x+15,111,13,on?INK:PEARL,name[i]);
+                kf_slab(v,x,106,46,23,5,on?SUN:INK,on?255:214);
+                kw_fit(v,CENTER,x+25,111,13,41,on?INK:PEARL,name[i]);
             }
         }
     }
@@ -241,7 +258,10 @@ static void pin_meter(kf_paint *v,const kw_game *g)
     int t=l->age%COUNT_TICKS,slot=10,left=237,top=500;
     kf_slab(v,14,488,917,49,13,INK,251);
     bool prompt=(defender==0 || g->mode==LOCAL) && g->screen!=DEMO;
-    const char *text=prompt?(defender?"J   Kick out":"F   Kick out"):"Pin attempt";
+    const kf_labels *k=kf_controls(g->layout[defender],defender);
+    char cue[32];
+    snprintf(cue,sizeof cue,"%s   Kick out",k->hand);
+    const char *text=prompt?cue:"Pin attempt";
     if (l->attempt) text="Missed";
     kw_fit(v,CENTER,132,503,19,198,l->attempt?P1:team_colors[defender],text);
     kf_box(v,left-3,top-3,COUNT_TICKS*slot+6,29,PEARL,199);
@@ -273,7 +293,6 @@ static void submission_meter(kf_paint *v,const kw_game *g)
     }
     int dx=(l->arrow==RIGHT)-(l->arrow==LEFT),dy=(l->arrow==DOWN)-(l->arrow==UP);
     const char *direction=dx<0?"Left":dx>0?"Right":dy<0?"Up":"Down";
-    const char *key=dx<0?"A":dx>0?"D":dy<0?"W":"S";
     kf_slab(v,348,85,252,49,13,INK,251);
     int x=398,y=107;
     kf_line(v,x-14*dx,y-14*dy,x+12*dx,y+12*dy,6,SUN,255);
@@ -299,7 +318,9 @@ static void submission_meter(kf_paint *v,const kw_game *g)
         const char *action=i==l->owner?"Tighten":"Escape";
         (void)snprintf(text,sizeof text,"%s     %s",kw_side(g,i),action);
         kw_fit(v,CENTER,at,493,14,218,team_colors[i],text);
-        const char *answer=tried?(hit?"Good":"Missed"):human?(i?direction:key):"...";
+        const kf_labels *k=kf_controls(g->layout[i],i);
+        const char *key=dx<0?k->left:dx>0?k->right:dy<0?k->up:k->down;
+        const char *answer=tried?(hit?"Good":"Missed"):human?key:"...";
         kw_fit(v,CENTER,at,511,19,215,tried?(hit?MINT:P1):PEARL,answer);
     }
 }
@@ -313,8 +334,11 @@ static void pair_hints(kf_paint *v,const kw_game *g)
     if (l->kind==SUBMISSION) { submission_meter(v,g); return; }
     kf_slab(v,15,489,914,49,14,INK,247);
     if (l->kind==CLINCH) {
-        const char *label=i?"P2    K  Slam    UP K  Suplex    DOWN K  Bomb    L  Whip    J  Knee":
-                             "P1    G  Slam    W G  Suplex    S G  Bomb    H  Whip    F  Knee";
+        const kf_labels *k=kf_controls(g->layout[i],i);
+        char cue[128];
+        snprintf(cue,sizeof cue,"P%d    %s  Slam    %s %s  Suplex    %s %s  Bomb    %s  Whip    %s  Knee",
+                 i+1,k->foot,k->up,k->foot,k->down,k->foot,k->art,k->hand);
+        const char *label=cue;
         if ((i && g->mode!=LOCAL) || g->screen==DEMO)
             label=g->screen==DEMO?"Lock up":"Watch for the reversal";
         kw_fit(v,CENTER,480,502,18,852,team_colors[i],label);
@@ -323,8 +347,10 @@ static void pair_hints(kf_paint *v,const kw_game *g)
         int window=kw_reversal_width(l->move);
         bool can=kw_can_reverse(l);
         bool prompt=(i || g->mode==LOCAL) && g->screen!=DEMO;
-        const char *label=!prompt?kw_side(g,i):l->attempt?"Too soon":
-              can?(i?"R   Reverse":"I   Reverse"):(i?"R   in green":"I   in green");
+        const kf_labels *k=kf_controls(g->layout[1-i],1-i);
+        char cue[32];
+        snprintf(cue,sizeof cue,"%s   %s",k->guard,can?"Reverse":"in green");
+        const char *label=!prompt?kw_side(g,i):l->attempt?"Too soon":cue;
         kw_fit(v,CENTER,205,503,18,342,m->banner_color,m->banner);
         kf_box(v,396,505,265,13,0x425376,255);
         int span=265*window/l->duration;
@@ -362,7 +388,7 @@ static void hud(kf_paint *v,const kw_game *g)
         hint_bar(v,g);
         if (m->banner_time>0) {
             if (m->phase_tick<40) callout(v,216,m->banner,GOLD,42);
-            else callout(v,m->practice?127:93,m->banner,m->banner_color,18);
+            else callout(v,m->practice?(g->boxes?151:127):93,m->banner,m->banner_color,18);
         }
     }
 }

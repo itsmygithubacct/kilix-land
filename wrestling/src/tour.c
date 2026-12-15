@@ -535,6 +535,7 @@ void kw_input_step(kf_input *in,kw_game *g)
 {
     kf_keys keys[2];
     kf_input_read(in,keys,g->screen==RING,g->screen==PAUSED,g->mode==LOCAL);
+    kf_input_layout(in,g->layout,g->mode==LOCAL);
     if (in->mouse_click || in->mouse_move) pointer(g,in,&keys[0]);
     in->mouse_move=in->mouse_click=false;
     kw_step(g,keys);

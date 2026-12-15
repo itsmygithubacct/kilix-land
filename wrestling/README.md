@@ -45,7 +45,9 @@ Press Esc to return to the menu.
 
 Either keyboard layout works in solo play. Two players can share a
 keyboard or use two Linux gamepads. The table assumes the usual Xbox-style
-button order. Use `--no-pads` to turn off joystick polling.
+button order. [Controller setup](../cabinet/PLAY.md) explains remapping.
+Use `--no-pads` to turn off joystick polling. Strike or Enter skips the
+walk-in and advances the verdict after the referee's call.
 
 ![The twenty-character roster](../docs/wrestling/select.jpg)
 
@@ -104,17 +106,21 @@ Good timing can save a defender even at zero stamina.
 
 - **Championship** starts with a qualifier, visits the three other worlds
   and returns home for a title match. Each of the 20 wrestlers has a
-  finisher, a victory line and an ending. The game saves after each match.
-  A loss costs ten percent of the score. Resume a tour from the title menu.
-  Choosing a new wrestler replaces the checkpoint after the next result.
+  finisher, a victory line and an ending. Resume a tour from the title menu.
+  The opening bell saves a checkpoint. A loss, restart or departure during
+  play counts as one retry and costs ten percent of the score. A win or draw
+  replaces that checkpoint without the penalty. Changing wrestlers asks for
+  confirmation and replaces the saved tour at the next opening bell.
 - **Exhibition** pits you against the CPU. **Two players** uses two local
   control layouts. Choose both wrestlers, highlight a venue, then use left
   or right to change the rules. Rematches keep the set score.
 - **Practice** supplies unlimited time and full hype. Seven drills teach
-  depth, throws, whips, finishers, pins, dives and submissions. M cycles
-  between a standing partner, guard, reversals and sparring. V shows the
-  current input and range. T resets positions while keeping solved drills.
-  Gamepad controls are the left bumper, Back and right bumper respectively.
+  depth, throws, whips, finishers, pins, dives and submissions. Press Enter
+  or cycle M (LB) to **Coach** for three defensive drills. Tap Strike in
+  green to kick out, tap Guard in green to reverse, then hold Guard to block
+  a chop. Missed drills repeat. Enter or LB returns to free practice.
+  M cycles partners. V (Select) shows input and range. T (RB) resets the
+  current drill and keeps completed drills.
 - **Trophy room** keeps the best eight championship scores, titles by
   wrestler and lifetime player-one wins, pins and reversals. The gym and
   attract mode leave your record untouched.

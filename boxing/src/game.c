@@ -499,6 +499,7 @@ void kb_input(kf_input *in,kb_game *g)
     bool playing=g->screen==ARENA || g->screen==TRAIN;
     kf_keys k[2];
     kf_input_read(in,k,playing,g->screen==PAUSED,g->mode==LOCAL);
+    kf_input_layout(in,g->layout,g->mode==LOCAL);
     if (in->mouse_click || in->mouse_move) {
         g->idle=0;
         int x=in->mouse_x,y=in->mouse_y;

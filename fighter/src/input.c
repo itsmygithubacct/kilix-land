@@ -24,6 +24,7 @@ void kf_input_step(kf_input *in,kf_arcade *a)
 {
     kf_keys keys[2];
     kf_input_read(in,keys,a->screen==ARENA,a->screen==BREAK,a->mode==LOCAL);
+    kf_input_layout(in,a->layout,a->mode==LOCAL);
     pointer(in,a,&keys[0]);
     kf_step(a,keys);
 }

@@ -10,19 +10,23 @@ KC_GAME := build/cabinet/controller.o build/cabinet/letter.o build/cabinet/canva
 KC_HOST := build/cabinet/host.o
 KC_LIBS := $(KILIX_DUEL_LIB) $(KILIX_ASSETS_LIB) $(KILIX_GAME_KIT_LIB)
 KC_DEPS := $(KC_GAME) $(KC_HOST) build/cabinet/cast.o build/cabinet/test-terminal.o \
-	build/cabinet/test-canvas.o build/cabinet/record.o
+	build/cabinet/test-canvas.o build/cabinet/test-input.o build/cabinet/record.o
 
 build/cabinet/%.o: cabinet/%.c
 	@mkdir -p $(@D)
 	$(CC) $(KC_FLAGS) $(CFLAGS) -c -o $@ $<
 
-build/cabinet/test-terminal.o build/cabinet/test-canvas.o: CFLAGS += -UNDEBUG
+build/cabinet/test-terminal.o build/cabinet/test-canvas.o build/cabinet/test-input.o: CFLAGS += -UNDEBUG
+build/cabinet/test-input: build/cabinet/test-input.o $(KC_HOST) $(KC_GAME) build/cabinet/cast.o $(KC_LIBS)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
+
 build/cabinet/test-canvas: build/cabinet/test-canvas.o build/cabinet/canvas.o \
 		build/cabinet/cast.o build/cabinet/letter.o $(KC_LIBS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
 .PHONY: cabinet-test
-cabinet-test: build/cabinet/test-canvas duel-test
+cabinet-test: build/cabinet/test-canvas build/cabinet/test-input duel-test
+	build/cabinet/test-input
 	build/cabinet/test-canvas
 
 # The SDK currently pinned by the conservatory predates the exported

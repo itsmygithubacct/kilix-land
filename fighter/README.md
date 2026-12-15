@@ -23,7 +23,8 @@ clearest text. The image fits the available space as the window resizes.
 
 Use arrows or WASD and Enter in menus. Hand selects and Foot goes back.
 Pointer clicks also work. **F1** opens the move list, **P** or **Esc**
-pauses a match and **Q** quits. The title starts a CPU exhibition after
+pauses a match. Choose **Quit** from the main menu to exit. **Q** is unbound.
+The title starts a CPU exhibition after
 25 seconds of inactivity. Press a key to return.
 
 | Action | Player 1 | Player 2 | Gamepad |
@@ -36,8 +37,8 @@ pauses a match and **Q** quits. The title starts a CPU exhibition after
 | Pause | P or Esc | P or Esc | Start |
 
 Solo play accepts either layout. Local versus uses both layouts on one
-keyboard or the first two Linux joystick devices. Controller labels assume
-the common Xbox-style button order. Use `--no-pads` to disable polling.
+keyboard or two Linux gamepads. See the [controller setup](../cabinet/PLAY.md)
+for joystick selection and button remapping. Use `--no-pads` to disable polling.
 
 ## Try a combo
 
@@ -45,7 +46,8 @@ In Training, walk close to the other fighter, release the direction and
 press **F**, then **G**, then **H** as each hit lands. The game buffers
 short taps through hit-stop. Use **M** (LB) to cycle the partner between
 standing, high guard, low guard and CPU control. **V** (Back) shows body,
-attack and projectile boxes. **T** (RB) resets positions. Life and power
+attack and projectile boxes. **T** (RB) resets positions. Hold left or right
+while resetting to practice at that wall. Life and power
 refill during idle time.
 
 - **Forward + Hand** gives a cross. **Down + Hand** launches the opponent.
@@ -65,7 +67,9 @@ refill during idle time.
 
 **Arcade** takes you through one challenger from each world and a final
 match against your home rival. Choose a rival to face the home hero in
-the final. A continue keeps 75% of the score. Clearing the circuit unlocks
+the final. The starting difficulty applies through the entire run. A loss or
+a restart after the first bell counts as one continue and keeps 75% of the
+score. Leaving an unfinished run asks for confirmation. Clearing the circuit unlocks
 a short character ending and marks the portrait in gold. Records keep
 the eight highest clears by fighter and difficulty.
 
@@ -125,7 +129,7 @@ to test another copy. Start from a clean build when switching SDK trees.
 | `make fighter-balance KF_REPEATS=100` | Simulates 38,000 non-mirror sets and reports each matchup |
 | `./kilix-fighter --headless 1800` | Runs 30 seconds of simulated play with a sampled render checksum |
 | `./kilix-fighter --demo --no-save` | Starts a live exhibition and returns to the menu |
-| `make test` | Tests all three games, including Land's conservatory |
+| `make test` | Tests all four games, including Land's conservatory |
 | `make sanitize` | Rebuilds and tests with Clang address and undefined-behavior sanitizers |
 
 See the [asset notes](../assets/fighter/README.md) for character sources,

@@ -30,9 +30,9 @@ static void key(uint32_t code)
 {
     kittyin_event e={.kind=KITTYIN_EVENT_KEY,
                     .data.key={.key=code,.action=KITTYKB_ACTION_PRESS}};
-    kf_input_event(&in,&e,false);
+    kf_input_event(&in,&e);
     e.data.key.action=KITTYKB_ACTION_RELEASE;
-    kf_input_event(&in,&e,false);
+    kf_input_event(&in,&e);
     kb_input(&in,&g);
 }
 
@@ -121,9 +121,10 @@ static void controls(void)
     key('f');
     in.keyboard[0].held=RIGHT;
     in.keyboard[1].held=LEFT;
-    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS},false);
+    kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_FOCUS});
     kb_input(&in,&g);
     assert(g.screen==PAUSED && !in.keyboard[0].held && !in.keyboard[1].held);
+    kf_input_focus(&in,true);
     click(PAUSED,3);
     click(HOME,1);
     click(PICK,5);
@@ -168,10 +169,10 @@ static void sparring(void)
     key('t');
     in.legacy=true;
     kf_input_event(&in,&(kittyin_event){.kind=KITTYIN_EVENT_KEY,
-        .data.key={.key='r',.action=KITTYKB_ACTION_PRESS}},false);
+        .data.key={.key='r',.action=KITTYKB_ACTION_PRESS}});
     kb_input(&in,&g);
     assert(g.match.p[0].high);
-    for (int i=0;i<15;i++) kb_input(&in,&g);
+    for (int i=0;i<36;i++) kb_input(&in,&g);
     assert(!g.match.p[0].high && !in.keyboard[0].held);
     key(KITTYKB_KEY_ESCAPE);
     click(PAUSED,3);
