@@ -4,6 +4,14 @@
 
 ### Added
 
+- Kilix Wrestling adds four-way ring movement, a resumable five-match tour,
+  CPU and local matches, a practice gym, three rule sets, pins and submission
+  holds. All 20 characters return with new poses, finishers and endings.
+- Fighter and Wrestling now share the cast, controls, renderer, host, audio
+  playback and authoring tools in `cabinet/`. The `kilix-duel` module now
+  handles floor bounds, edge contact, range and separation on two axes.
+- `make arcade-dist` builds a local Linux archive with both arcade games,
+  their assets, a control guide and license files.
 - Kilix Fighter runs as a second executable from the same repository.
   Twenty fighters from four worlds compete in Arcade, Versus CPU, Local
   Versus and Training. The game includes original art and music, separate
@@ -16,6 +24,7 @@
 
 ### Fixed
 
+- Fighter now draws the same menu paint flecks in GCC and Clang builds.
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the
   reply comes late, so `kilix games play` reaches the title screen.

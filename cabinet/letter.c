@@ -1,4 +1,4 @@
-#include "paint.h"
+#include "canvas.h"
 
 #include <assert.h>
 #include <stdio.h>

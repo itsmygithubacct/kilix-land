@@ -78,3 +78,11 @@ sheets, four stage backdrops, title, logo and synthesized sound bank. The
 artwork uses character references from the four source games. See the
 [generation records](fighter/prompts.json), [atlas hashes](fighter/manifest.json)
 and [audio hashes](fighter/audio/manifest.json).
+
+## 5. Kilix Wrestling
+
+[Wrestling](wrestling/README.md) reuses Fighter's 20 cast sheets. Each wrestler
+has an additional 16-pose sheet. The referee, four arenas, title illustration,
+logo, 22 effects and five themes were made for Wrestling. See the
+[generation records](wrestling/prompts.json), [atlas hashes](wrestling/manifest.json)
+and [audio hashes](wrestling/audio/manifest.json).

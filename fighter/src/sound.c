@@ -1,4 +1,5 @@
 #include "sound.h"
+#include "mix.h"
 
 /* Cue identity stays independent of playback. This same bank is used
  * by the real-time sink, display-free tests and offline match captures. */
@@ -28,26 +29,16 @@ static const kilix_game_music_scene_spec scenes[]={
 };
 _Static_assert(sizeof bank/sizeof *bank==KF_CUES,"cue count");
 
+static const kc_bank mix={bank,scenes,S_COUNT,KF_WORLDS+1,S_BACK,S_DASH,S_CAST};
+
 bool kf_sound_init(kilix_game_audio *audio,const char *root,bool offline,
                    char *error,size_t error_size)
 {
-    kilix_game_audio_options opts;
-    kilix_game_audio_options_init(&opts);
-    opts.cue_count=KF_CUES;
-    opts.data.local_root=root;
-    opts.cues=bank;
-    opts.cue_spec_count=KF_CUES;
-    opts.scenes=scenes;
-    opts.scene_count=KF_WORLDS+1;
-    opts.mixer.offline=offline;
-    opts.mixer.output_channels=2;
-    opts.require_mixer=offline;
-    return kilix_game_audio_init(audio,&opts,error,error_size);
+    return kc_mix_init(audio,&mix,root,offline,error,error_size);
 }
 
 void kf_sound_step(kilix_game_audio *audio,const kf_arcade *a)
 {
-    if (!kilix_game_audio_is_ready(audio)) return;
     bool paused=a->screen==BREAK ||
         ((a->screen==OPTIONS || a->screen==GUIDE) && a->previous==BREAK);
     bool fighting=paused || a->screen==ARENA || a->screen==FACEOFF ||
@@ -55,21 +46,6 @@ void kf_sound_step(kilix_game_audio *audio,const kf_arcade *a)
     uint32_t scene=fighting?(uint32_t)a->bout.stage:KF_MUSIC_MENU;
     float music=(float)a->save.setting[MUSIC]*.1f*(paused?.55f:1.f);
     float fx=(float)a->save.setting[EFFECTS]*.1f;
-    if (kilix_game_audio_bus_gain(audio,KILIX_GAME_AUDIO_BUS_MUSIC)!=music)
-        kilix_game_audio_set_bus(audio,KILIX_GAME_AUDIO_BUS_MUSIC,music);
-    kilix_game_audio_set_bus(audio,KILIX_GAME_AUDIO_BUS_SFX,fx);
-    kilix_game_audio_set_bus(audio,KILIX_GAME_AUDIO_BUS_UI,fx);
-    if (audio->current_scene!=scene) (void)kilix_game_audio_set_scene(audio,scene);
-    for (unsigned j=0;j<S_COUNT;++j) {
-        if (!(a->sounds & (1u<<j))) continue;
-        kilix_game_audio_bus bus=j<=S_BACK?KILIX_GAME_AUDIO_BUS_UI:KILIX_GAME_AUDIO_BUS_SFX;
-        float pan=0.f,pitch=1.f;
-        if (j>=S_DASH && j<=S_CAST) {
-            const kf_bout *b=&a->bout;
-            pan=(float)(b->p[0].x+b->p[1].x-KF_W*KF_UNIT)/(KF_W*KF_UNIT)*.69f;
-            pitch=.95f+(float)(a->tick%11u)*.01f;
-        }
-        if (fx>0) (void)kilix_game_audio_play_pan(audio,j,bus,1.f,pitch,pan);
-    }
-    kilix_game_audio_update(audio,1.f/(float)KF_HZ);
+    float pan=(float)(a->bout.p[0].x+a->bout.p[1].x-KF_W*KF_UNIT)/(KF_W*KF_UNIT)*.69f;
+    kc_mix_step(audio,&mix,(kc_mix){scene,a->tick,a->sounds,music,fx,pan});
 }

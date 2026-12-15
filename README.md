@@ -6,10 +6,12 @@ your cast's training range for a five-opponent **Range Trial**, chase medals
 and passport stamps, or walk up to the conservatory to tend a real
 houseplant that keeps growing while you are away.
 
-This repository also builds [**Kilix Fighter**](fighter/README.md), a
-two-player arcade fighting game with Land's 16 crew members and four
-playable rivals. Run `make kilix-fighter` and `./kilix-fighter` for the
-tournament.
+Two arcade games share Land's 16 crew members and four playable rivals.
+[**Kilix Fighter**](fighter/README.md) takes them into a fighting tournament.
+[**Kilix Wrestling**](wrestling/README.md) lets you move in four directions
+around the ring, throw a rival into the ropes, dive from a turnbuckle and
+win by pin or submission.
+Build both with `make`, then run `./kilix-fighter` or `./kilix-wrestling`.
 
 ![The title plaza](docs/title.png)
 
@@ -100,10 +102,15 @@ list of test and render flags.
 | `kilix games play kilix-land` | install from the catalog if needed, then play |
 | `./kilix-land` | run a local build |
 | `./kilix-land --version` | print the version |
-| `make` | build both games and the plant's generated assets |
+| `make` | build all three games and the plant's generated assets |
 | `make kilix-fighter` | build Fighter on its own |
 | `./kilix-fighter` | open the Fighter menu ([controls and modes](fighter/README.md)) |
 | `make fighter-test` | test Fighter, its SDK module, terminal startup and art |
+| `make kilix-wrestling` | build Wrestling on its own |
+| `./kilix-wrestling` | open the Wrestling menu ([controls and modes](wrestling/README.md)) |
+| `make wrestling-test` | test the ring, every matchup, championship routes, input, audio, art and saves |
+| `make wrestling-video` | record a gameplay video with FFmpeg in `build/wrestling/` |
+| `make arcade-dist` | bundle Fighter, Wrestling, assets and controls for this Linux machine in `build/cabinet/` |
 | `make test` | parity check, SDK check, then every headless self-test and render |
 | `make sanitize` | rebuild with address and undefined-behavior sanitizers and test |
 | `make parity-check` / `make parity-sync` | verify / regenerate data copied from the source games |
@@ -314,6 +321,11 @@ They exercise all 400 ordered fighter pairs, every Arcade route, keyboard
 and controller events, an isolated pseudoterminal, offline stereo mixing
 and the sprite sheets. Fighter renders go to `build/fighter/preview/`.
 
+The [Wrestling tests](wrestling/README.md#development) cover four-way movement,
+all 400 pairings under each of the three rules, throws, rope breaks, reversals,
+pin and submission timing, seven practice drills and all 20 championship
+routes. Screenshots go to `build/wrestling/preview/`.
+
 The Land test suite checks:
 
 - that Land and pleb-plant-grower build from one `kilix-game-sdk` commit;
@@ -380,9 +392,11 @@ symlinks beside it:
 | `third_party/kilix-assets` | `kilix-game-sdk/kilix-assets` |
 | `third_party/kilix-ui` | `kilix-game-sdk/kilix-ui` |
 
-Fighter shares game-kit and assets. Its [duel module](modules/kilix-duel/)
-builds from the SDK when present or from the included source copy.
-See [Fighter asset provenance](assets/fighter/README.md) for its art and audio.
+Fighter and Wrestling share [the arcade code](cabinet/README.md), game-kit,
+the asset loader and [kilix-duel](modules/kilix-duel/). The build uses the
+SDK copy of the latter when it includes floor movement, falling back to
+the source copy in this tree. See [Fighter](assets/fighter/README.md) and
+[Wrestling](assets/wrestling/README.md) for art and music provenance.
 
 Clone with `--recurse-submodules`, or run
 `git submodule update --init --recursive` in an existing checkout. The

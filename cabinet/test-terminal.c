@@ -71,8 +71,9 @@ static bool exchange(kilix_test_pty *pty,pid_t child)
     return false;
 }
 
-int main(void)
+int main(int argc,char **argv)
 {
+    assert(argc==2);
     kilix_test_pty pty;
     assert(kilix_test_pty_open(&pty,80,30,640,360));
     struct termios before,after;
@@ -86,7 +87,8 @@ int main(void)
         unsetenv("KITTYFB_SKIP_PROBE");
         unsetenv("KILIX_FIGHTER_ASSETS");
         setenv("KITTYFB_TRANSPORT","inline",1);
-        execl("./kilix-fighter","kilix-fighter","--no-save","--no-audio","--no-pads",
+        unsetenv("KILIX_WRESTLING_ASSETS");
+        execl(argv[1],argv[1],"--no-save","--no-audio","--no-pads",
               (char *)NULL);
         _exit(126);
     }

@@ -2,44 +2,18 @@
 #define FIGHT_H
 
 #include "kilix_duel.h"
+#include "cast.h"
+#include "controller.h"
 #include <stddef.h>
 
 /* Integer world coordinates are in sixteenths of a logical pixel. The
  * sprite baselines are at y = 0. Positive y is up in the simulation. */
 enum {
-    KF_W = 960, KF_H = 540, KF_FLOOR = 448, KF_UNIT = 16, KF_HZ = 60,
-    KF_WORLDS = 4, KF_CREW = 5, KF_COUNT = KF_WORLDS * KF_CREW,
+    KF_FLOOR = 448, KF_UNIT = 16,
     KF_LEFT = 94, KF_RIGHT = KF_W - KF_LEFT,
     KF_MAX_POWER = 100, KF_MAX_GUARD = 100,
     KF_INTRO = 90, KF_FINISH = 112, KF_SHOTS = 8, KF_FX = 24
 };
-
-enum kf_button {
-    LEFT=1, RIGHT=2, UP=4, DOWN=8, HAND=16, FOOT=32, ART=64, GUARD=128,
-    OK=256, BACK=512, PAUSE=1024, HELP=2048, RESET=4096, MODE=8192,
-    BOXES=16384, QUIT=32768
-};
-typedef struct kf_keys { unsigned held, tap; } kf_keys;
-
-typedef enum kf_pose {
-    READY, STEP, DUCK, BLOCK, WIND, JAB, CROSS, RISE, KNEE, KICK, SWEEP,
-    FLY, TUCK, HURT, FLOOR, WIN, KF_POSES
-} kf_pose;
-
-typedef enum kf_special {
-    WAVE, DRIVE, SPIRAL, VAULT, QUAKE, ECHO, RUSH, COMET, KF_SPECIALS
-} kf_special;
-
-typedef struct kf_profile {
-    const char *id, *name, *style, *special, *line, *ending;
-    uint32_t color;
-    kf_special skill;
-    int life, speed, strength, reach, height;
-} kf_profile;
-
-extern const kf_profile kf_cast[KF_COUNT];
-extern const char *const kf_worlds[KF_WORLDS], *const kf_stages[KF_WORLDS];
-extern const char *const kf_arts[KF_SPECIALS];
 
 typedef enum kf_action {
     FREE, WALK, CROUCH, COVER, DASH, JUMP, SWING, STUN, DEFLECT,
@@ -130,8 +104,6 @@ kf_pose kf_actor_pose(const kf_actor *p);
 kd_box kf_hurt_box(const kf_actor *p);
 kd_box kf_hit_box(const kf_actor *p);
 kd_box kf_shot_box(const kf_shot *shot);
-int kf_clamp(int n, int low, int high);
-uint32_t kf_random(uint32_t *state);
 const char *kf_move_name(const kf_actor *p);
 
 #endif

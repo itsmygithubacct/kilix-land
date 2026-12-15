@@ -1,13 +1,13 @@
 /* Capture the real menus and seeded local matches at one image and
  * exactly 735 stereo samples per tick. No terminal or sound sink. */
 #include "paint.h"
+#include "record.h"
 #include "sound.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { SAMPLES=44100/KF_HZ, CUT=260, LIMIT=KF_HZ*360 };
-_Static_assert(SAMPLES*KF_HZ==44100,"integer audio frames");
+enum { CUT=260, LIMIT=KF_HZ*360 };
 
 static kf_paint view;
 static kilix_game_audio audio;
@@ -17,19 +17,9 @@ static int frames;
 
 static void capture(void)
 {
-    static uint8_t pixels[KF_W*KF_H*4];
-    int16_t sample[2*SAMPLES];
-    uint8_t bytes[4*SAMPLES];
     kf_draw(&view,&game);
     kf_sound_step(&audio,&game);
-    pcmmix_mix_block(&audio.mixer,sample,SAMPLES);
-    for(int i=0;i<2*SAMPLES;++i) {
-        bytes[i*2]=(uint8_t)sample[i];
-        bytes[i*2+1]=(uint8_t)((uint16_t)sample[i]>>8);
-    }
-    if (!sr_pack_rgba(&view.canvas,pixels,sizeof pixels) ||
-        fwrite(pixels,1,sizeof pixels,stdout)!=sizeof pixels ||
-        fwrite(bytes,1,sizeof bytes,pcm)!=sizeof bytes) {
+    if (!kc_record_frame(&view,&audio,pcm)) {
         perror("showcase");
         exit(1);
     }

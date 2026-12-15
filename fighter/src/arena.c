@@ -392,3 +392,14 @@ void kf_arena(kf_paint *v,const kf_arcade *a)
     hud(v,a);
     announce(v,b);
 }
+
+void kf_draw(kf_paint *v,const kf_arcade *a)
+{
+    v->tick=a->tick;
+    v->dx=v->dy=0;
+    v->motion=a->save.setting[MOTION]!=0;
+    sr_canvas_reset_clip(&v->canvas);
+    if (a->screen==ARENA || a->screen==DEMO || a->screen==BREAK)
+        kf_arena(v,a);
+    if (a->screen!=ARENA && a->screen!=DEMO) kf_menus(v,a);
+}

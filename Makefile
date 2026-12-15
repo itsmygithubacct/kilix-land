@@ -113,7 +113,8 @@ test: parity-check sdk-check $(BIN) $(PG_ASSET_STAMP)
 	mkdir -p build/walk-preview
 	./$(BIN) --walk-render-test build/walk-preview
 	$(RM) -r build/conservatory-test
-	mkdir -p build/conservatory-test
+	# kilix-state requires a private save root even with a group-writable umask.
+	mkdir -m 700 -p build/conservatory-test
 	./$(BIN) --conservatory-test build/conservatory-test
 	mkdir -p build/conservatory-preview
 	./$(BIN) --conservatory-render-test build/conservatory-preview
@@ -140,7 +141,7 @@ sanitize: export UBSAN_OPTIONS=halt_on_error=1
 sanitize:
 	$(RM) -r build/sanitize
 	mkdir -p "$(SAN_ROOT)"
-	ln -s $(abspath Makefile src tools assets third_party fighter modules) "$(SAN_ROOT)/"
+	ln -s $(abspath Makefile src tools assets third_party cabinet fighter wrestling modules) "$(SAN_ROOT)/"
 	$(MAKE) -C "$(SAN_ROOT)" test GAMES_ROOT="$(abspath $(GAMES_ROOT))" \
 		KILIX_UI_BUILD_DIR="$(SAN_SDK)/ui" $(SAN_FLAGS)
 	$(MAKE) -C $(KILIX_ASSETS_ROOT) test BUILD_DIR="$(SAN_SDK)/assets" $(SAN_FLAGS)
@@ -149,11 +150,13 @@ sanitize:
 		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)"
 
 clean:
-	$(RM) -r build $(BIN) kilix-fighter
+	$(RM) -r build $(BIN) kilix-fighter kilix-wrestling
 
 .PHONY: all clean parity-check parity-sync sdk-check test test-deps sanitize
 
+include cabinet/cabinet.mk
 include fighter/fighter.mk
+include wrestling/wrestling.mk
 
 -include $(DEPENDENCIES)
 

@@ -1,5 +1,6 @@
 /build/
 /kilix-land
 /kilix-fighter
+/kilix-wrestling
 *.o
 __pycache__/

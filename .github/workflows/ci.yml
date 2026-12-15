@@ -34,4 +34,5 @@ jobs:
             build/cast-preview/
             build/training-preview/
             build/fighter/preview/
+            build/wrestling/preview/
           if-no-files-found: ignore

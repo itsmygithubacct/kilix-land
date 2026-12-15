@@ -6,20 +6,6 @@
 enum { GRAVITY = 14, JUMP_SPEED = 279, WALL_L = KF_LEFT*KF_UNIT,
        WALL_R = KF_RIGHT*KF_UNIT, GAP = 85*KF_UNIT, GUARD_WAIT = 80 };
 
-int kf_clamp(int n, int low, int high)
-{
-    return n < low ? low : n > high ? high : n;
-}
-
-uint32_t kf_random(uint32_t *s)
-{
-    if (!*s) *s = 0x91beef33u;
-    *s ^= *s << 13;
-    *s ^= *s >> 17;
-    *s ^= *s << 5;
-    return *s;
-}
-
 static void sound(kf_bout *b, kf_cue cue)
 {
     b->sounds |= 1u << cue;

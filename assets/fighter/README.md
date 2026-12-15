@@ -5,6 +5,9 @@ The game and authoring tools use the top-level [MIT license](../../LICENSE).
 
 ## Sources
 
+The 20 character sheets also provide portraits and combat poses for
+[Kilix Wrestling](../wrestling/README.md).
+
 The 26 images in [art/](art/) are prepared from original artwork generated
 with built-in OpenAI ImageGen for this project. The
 [generation records](prompts.json) include the complete prompts, ordered
@@ -29,7 +32,7 @@ The four lead fighters provided the identity references for the title art.
 The stages and logo were generated from text. The title illustration and
 logo remain independent so menu text and the logo can be drawn separately.
 The display lettering is a set of original glyph outlines in
-[letter.c](../../fighter/src/letter.c). Smaller copy uses the SDK font.
+[letter.c](../../cabinet/letter.c). Smaller copy uses the SDK font.
 
 ## Preparing new art
 
@@ -58,7 +61,7 @@ sh fighter/tools/repack.sh /path/to/masters
 diff -qr assets/fighter/art build/fighter/repacked
 ```
 
-[pack.cpp](../../fighter/tools/pack.cpp) identifies the 16 silhouettes
+[pack.cpp](../../cabinet/pack.cpp) identifies the 16 silhouettes
 before assigning them to cells. It preserves soft outlines, uses a
 different pivot for each pose and resamples with alpha-weighted areas.
 The stage images are cropped to 1024×576 with room for camera movement.

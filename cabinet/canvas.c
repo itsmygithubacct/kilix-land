@@ -1,31 +1,32 @@
-#include "paint.h"
+#include "canvas.h"
 
 #include <stdio.h>
 #include <string.h>
 
-static const char *const scenery[]={
-    "hearthmarket","nullmarket","emberlight","mapleloop","title","logo"
+static const kc_theme fighter={
+    "kilix-fighter",{"hearthmarket","nullmarket","emberlight","mapleloop",
+                     "title","logo",NULL},576
 };
 
 static bool load_art(kf_paint *v,const kilix_asset_manifest *m,
-                     const kilix_asset_locator *root,int i)
+                     const kilix_asset_locator *root,const kc_theme *theme,
+                     const char *id,int i)
 {
-    const char *id=i<KF_COUNT ? kf_cast[i].id:scenery[i-KF_COUNT];
     const kilix_asset_manifest_atlas *entry=kilix_asset_manifest_find_atlas(m,id);
     char path[4096];
     const kilix_asset_image *im=NULL;
     kilix_asset_limits limit;
     kilix_asset_limits_init(&limit);
-    unsigned grid=i<KF_COUNT?4u:1u;
+    unsigned grid=i<KF_COUNT || i>=KC_ALT?4u:i==KC_EXTRA?2u:1u;
     if (!entry || entry->columns!=grid || entry->rows!=grid ||
         kilix_asset_resolve(root,entry->path,path,sizeof path)!=KILIX_ASSET_OK ||
         kilix_asset_cache_load_png(&v->cache,path,&limit,&im)!=KILIX_ASSET_OK ||
         im->width!=entry->width || im->height!=entry->height ||
         !kilix_asset_atlas_init_grid(&v->art[i],im,grid,grid)) return false;
-    if (i<KF_COUNT) return im->width==1216 && im->height==960;
+    if (grid>1) return im->width==304*grid && im->height==240*grid;
     if (i==KF_LOGO) return im->width>100 && im->height>50;
     if (i==KF_TITLE ? (im->width!=KF_W || im->height!=KF_H)
-                     : (im->width!=1024 || im->height!=576)) return false;
+                     : (im->width!=1024 || im->height!=theme->scene_height)) return false;
 
     sr_canvas *c=&v->scene[i-KF_COUNT];
     if (!sr_canvas_init(c,(int)im->width,(int)im->height)) return false;
@@ -38,34 +39,50 @@ static bool load_art(kf_paint *v,const kilix_asset_manifest *m,
     return true;
 }
 
-bool kf_paint_init(kf_paint *v,const char *root)
+static bool load_bank(kf_paint *v,const char *root,const kc_theme *theme,
+                      int first,bool cast_only)
 {
-    *v=(kf_paint){0};
     kilix_asset_locator locator;
     kilix_asset_locator_init(&locator);
     locator.source_root=root;
     kilix_asset_manifest m={0};
     char path[4096];
-    bool ok=sr_canvas_init(&v->canvas,KF_W,KF_H) &&
-        kilix_asset_cache_init(&v->cache,KF_ATLASES,128u*1024u*1024u) &&
-        kilix_asset_resolve(&locator,"manifest.json",path,sizeof path)==KILIX_ASSET_OK &&
+    int count=KF_ATLASES+(theme->scenes[KF_WORLDS+2]!=NULL);
+    bool ok=kilix_asset_resolve(&locator,"manifest.json",path,sizeof path)==KILIX_ASSET_OK &&
         kilix_asset_manifest_load_json(&m,path,512u*1024u)==KILIX_ASSET_OK &&
-        m.game && !strcmp(m.game,"kilix-fighter") && m.atlas_count==KF_ATLASES;
-    for (int i=0;ok && i<KF_ATLASES;++i) {
-        ok=load_art(v,&m,&locator,i);
-        if (!ok) fprintf(stderr,"Cannot load %s under %s\n",
-                        i<KF_COUNT ? kf_cast[i].id:scenery[i-KF_COUNT],root);
+        m.game && !strcmp(m.game,theme->game) && m.atlas_count==(size_t)count;
+    for (int i=0;ok && i<(cast_only?KF_COUNT:count);++i) {
+        const char *id=i<KF_COUNT?kf_cast[i].id:theme->scenes[i-KF_COUNT];
+        ok=load_art(v,&m,&locator,theme,id,i<KF_COUNT?first+i:i);
+        if (!ok) fprintf(stderr,"Cannot load %s under %s\n",id,root);
     }
     kilix_asset_manifest_clear(&m);
+    return ok;
+}
+
+bool kc_paint_init(kf_paint *v,const char *root,const kc_theme *theme,
+                   const char *fighter_root)
+{
+    *v=(kf_paint){0};
+    bool ok=sr_canvas_init(&v->canvas,KF_W,KF_H) &&
+        kilix_asset_cache_init(&v->cache,KC_MAX_ART,(fighter_root?256u:128u)*1024*1024) &&
+        (!fighter_root || load_bank(v,fighter_root,&fighter,0,true)) &&
+        load_bank(v,root,theme,fighter_root?KC_ALT:0,false);
     if (!ok) { kf_paint_free(v); return false; }
     kf_text_init();
     return true;
+}
+
+bool kf_paint_init(kf_paint *v,const char *root)
+{
+    return kc_paint_init(v,root,&fighter,NULL);
 }
 
 void kf_paint_free(kf_paint *v)
 {
     kilix_asset_cache_clear(&v->cache);
     sr_canvas_free(&v->canvas);
+    sr_canvas_free(&v->layer);
     for (int i=0;i<=KF_WORLDS;++i) sr_canvas_free(&v->scene[i]);
     *v=(kf_paint){0};
 }
@@ -76,19 +93,57 @@ void kf_scene(kf_paint *v,int scene,int x,int y)
     sr_blit(&v->canvas,s,(KF_W-s->w)/2+x,(KF_H-s->h)/2+y);
 }
 
-void kf_box(kf_paint *v,int x,int y,int w,int h,unsigned color,int alpha)
+/* The HUD and ring use thousands of short integer spans. Process the red
+ * and blue pair, then alpha and green, with soft-raster's 8-bit weights.
+ * Each product fits its 16-bit lane, even at full coverage. */
+static inline void span(sr_canvas *c,int y,int64_t x0,int64_t x1,
+                        uint32_t color,unsigned coverage)
 {
-    if (w<=0 || h<=0 || alpha<=0) return;
-    sr_fill_rect(&v->canvas,(float)x,(float)y,(float)w,(float)h,
-                 color,(float)alpha/255.f);
+    if (x0<c->clip_x0) x0=c->clip_x0;
+    if (x1>c->clip_x1) x1=c->clip_x1;
+    if (x0>=x1) return;
+    uint32_t *row=c->px+(size_t)y*(size_t)c->w;
+    uint32_t *p=row+x0,*end=row+x1;
+    if (coverage==256) {
+        while (p<end) *p++=color;
+        return;
+    }
+    const unsigned mask=0x00ff00ffu,rest=256-coverage;
+    const unsigned rb=(color&mask)*coverage,ag=((color>>8)&mask)*coverage;
+    for (;p<end;++p) {
+        unsigned d=*p;
+        unsigned lo=(((d&mask)*rest+rb)>>8)&mask;
+        unsigned hi=(((d>>8)&mask)*rest+ag)&0xff00ff00u;
+        *p=lo|hi;
+    }
 }
 
 void kf_slab(kf_paint *v,int x,int y,int w,int h,int slant,unsigned color,int alpha)
 {
-    if (w<=0 || h<=0 || alpha<=0) return;
-    const float xs[]={(float)(x+slant),(float)(x+w+slant),(float)(x+w),(float)x};
-    const float ys[]={(float)y,(float)y,(float)(y+h),(float)(y+h)};
-    sr_fill_convex(&v->canvas,xs,ys,4,color,(float)alpha/255.f);
+    sr_canvas *c=&v->canvas;
+    if (w<=0 || h<=0 || alpha<=0 || y>=c->clip_y1) return;
+    int top=y<c->clip_y0?c->clip_y0:y;
+    int bottom=(int64_t)y+h>c->clip_y1?c->clip_y1:y+h;
+    unsigned t=alpha>=255?256u:((unsigned)alpha*256u+127u)/255u;
+    color|=0xff000000u;
+    for (int j=top;j<bottom;++j) {
+        int64_t a=x,b=(int64_t)x+w;
+        if (slant) {
+            /* Include pixel centers on either diagonal edge, just like
+             * sr_fill_convex. Work in half pixels for exact ties. */
+            int64_t den=2*(int64_t)h;
+            int64_t n=(den-2*((int64_t)j-y)-1)*slant+h;
+            int64_t shift=n/den-(n%den<0);
+            a+=shift-(n%den==0);
+            b+=shift;
+        }
+        span(c,j,a,b,color,t);
+    }
+}
+
+void kf_box(kf_paint *v,int x,int y,int w,int h,unsigned color,int alpha)
+{
+    kf_slab(v,x,y,w,h,0,color,alpha);
 }
 
 void kf_disc(kf_paint *v,int x,int y,int r,unsigned c,int alpha)
@@ -106,6 +161,7 @@ void kf_line(kf_paint *v,int x,int y,int tx,int ty,int width,unsigned c,int alph
  * selection moves so it never flickers across menu frames. */
 void kf_stripe(kf_paint *v,int x,int y,int w,int h,unsigned c)
 {
+    if (w<=0 || h<=0) return;
     kf_slab(v,x,y+2,w,h-4,h/3,c,255);
     uint32_t n=137;
     for (int k=0;k<24;++k) {
@@ -114,9 +170,13 @@ void kf_stripe(kf_paint *v,int x,int y,int w,int h,unsigned c)
         int start=(int)(kf_random(&n)%24u);
         kf_box(v,x+(h-dy)/3-start,y+dy,w+tail+start,1+(k%3),c,210);
     }
-    for (int k=0;k<10;++k)
-        kf_slab(v,x+w+13+(int)(kf_random(&n)%45u),y+(int)(kf_random(&n)%(unsigned)h),
-                k%6+1,k%3+1,2,c,180);
+    /* Keep the original vertical-then-horizontal order independent of
+     * the compiler's order of evaluation of function arguments. */
+    for (int k=0;k<10;++k) {
+        int dy=(int)(kf_random(&n)%(unsigned)h);
+        int dx=(int)(kf_random(&n)%45u);
+        kf_slab(v,x+w+13+dx,y+dy,k%6+1,k%3+1,2,c,180);
+    }
 }
 
 void kf_glow(kf_paint *v,int x,int y,int r,unsigned c,int alpha)
@@ -205,15 +265,4 @@ void kf_avatar(kf_paint *v,int id,int x,int y,int size,int dir)
     kilix_asset_region s=kilix_asset_image_region(v->art[id].image,
         (unsigned)(152+offset[id]-crop/2),20,(unsigned)crop,(unsigned)crop);
     kf_stamp(v,s,x,y,size,size,dir,255,0,0);
-}
-
-void kf_draw(kf_paint *v,const kf_arcade *a)
-{
-    v->tick=a->tick;
-    v->dx=v->dy=0;
-    v->motion=a->save.setting[MOTION]!=0;
-    sr_canvas_reset_clip(&v->canvas);
-    if (a->screen==ARENA || a->screen==DEMO || a->screen==BREAK)
-        kf_arena(v,a);
-    if (a->screen!=ARENA && a->screen!=DEMO) kf_menus(v,a);
 }

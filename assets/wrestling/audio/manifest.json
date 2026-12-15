@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "generator": "wrestling/tools/score.py",
+  "external_samples": [],
+  "artifacts": [
+    {
+      "file": "accept.wav",
+      "frames": 12878,
+      "sha256": "fe8689bae345d8f72d4344aa5f3e9a58b9431d50aeef19ae45fcce879d0e16f5"
+    },
+    {
+      "file": "bell.wav",
+      "frames": 68797,
+      "sha256": "94e962d49d6986a87ca21aec78013b9505d23639ae58cbd500cd5e27710b1c0c"
+    },
+    {
+      "file": "bounce.wav",
+      "frames": 13011,
+      "sha256": "6678d69e21b5a114f26c4994cd72af26c691a0b56345cce4bee050fadbf91715"
+    },
+    {
+      "file": "cancel.wav",
+      "frames": 11291,
+      "sha256": "e9afec0feb06225423c382dcc807edf2732b774f66ad661e82b99ea155fb0910"
+    },
+    {
+      "file": "catch.wav",
+      "frames": 6925,
+      "sha256": "083cbb8374f955b8c573b1cd48629a6814dab8e9a65b03b76f03596c20573c34"
+    },
+    {
+      "file": "charge.wav",
+      "frames": 43219,
+      "sha256": "7cb43b235369a40db02481a47e8bbff108969e6ab5849a201120df815fc28f80"
+    },
+    {
+      "file": "counter.wav",
+      "frames": 21434,
+      "sha256": "8507fea69582a3ef472aae5fabf42bb71245cb83bbe572ee97b3d377d06a28d7"
+    },
+    {
+      "file": "crowd.wav",
+      "frames": 88200,
+      "sha256": "c82e404a7f86b96c9e1f999ae185bf3d509c7e3e20d0d22bf069e5a6a642aac5"
+    },
+    {
+      "file": "escape.wav",
+      "frames": 16538,
+      "sha256": "360c489c79ff252367ecf08226ec95e0272afe99bf3f203535d6040388586848"
+    },
+    {
+      "file": "fanfare.wav",
+      "frames": 71884,
+      "sha256": "f82495333c753ea422220a68ec8054a26ff16ebc74dca442896c523b673d5679"
+    },
+    {
+      "file": "hype.wav",
+      "frames": 33958,
+      "sha256": "4dafe26509c53ebdc46b255aa0413a9fb7c75c7d058929bebd098b004e378022"
+    },
+    {
+      "file": "launch.wav",
+      "frames": 14995,
+      "sha256": "68f2af146466e121970ad099f2916968e5aa296aa2e8443ec7509d2762ef2082"
+    },
+    {
+      "file": "lift.wav",
+      "frames": 12129,
+      "sha256": "f70153915e1d0375269c84c7f175896999fdf064e23c15f50139f0586c094f60"
+    },
+    {
+      "file": "miss.wav",
+      "frames": 11467,
+      "sha256": "502fd5cf83199e7045df27fdf607645fd4dfaf97a1f8035cf6cf984c0632eea3"
+    },
+    {
+      "file": "music-foundry.wav",
+      "frames": 1282816,
+      "sha256": "4dc1049ce4d1359f32a5c102078c3a7591151db83d1449a717a052b2e6c368d9"
+    },
+    {
+      "file": "music-grid.wav",
+      "frames": 1144320,
+      "sha256": "46c285f66d4b91ab35adae89e0b6cd59629b7944edef8b19527a84c429c91bb0"
+    },
+    {
+      "file": "music-marquee.wav",
+      "frames": 1344000,
+      "sha256": "f92f94fe0c1e0a645b5d42393de0bdf24828f81fbbf2c628d5aa3d9c91cff551"
+    },
+    {
+      "file": "music-orbit.wav",
+      "frames": 1192448,
+      "sha256": "6326c1822a5bca529fa91e45462c83ad728e14270e07f552d6318d5808485cab"
+    },
+    {
+      "file": "music-spire.wav",
+      "frames": 1245184,
+      "sha256": "e9a2402aab69e463a16982ecd7a3b8b5ae8091f8d7dc7ed61382961acf919379"
+    },
+    {
+      "file": "nav.wav",
+      "frames": 4632,
+      "sha256": "48d277e4cc157ef4e0377b46350ea5a0f7297ed2e9285f28e14da6bf440e7d17"
+    },
+    {
+      "file": "shield.wav",
+      "frames": 9086,
+      "sha256": "11b5e6b6c6eb418cd85222dda4a8aeeb782e8ec520f231303f9b66b16769a53b"
+    },
+    {
+      "file": "slap.wav",
+      "frames": 14775,
+      "sha256": "b639d1dcc8e12b2dac2932a2c440f0700b2072e745f504f5ce9e49417d1cb5f9"
+    },
+    {
+      "file": "smack.wav",
+      "frames": 8777,
+      "sha256": "3b2fdd6158ba85369f6a4ccd9ed681941fe03c094e7e277e73412a2b1b690b21"
+    },
+    {
+      "file": "step.wav",
+      "frames": 8380,
+      "sha256": "16f3bb115041b62a3c4c7c2a29c0057b1a30458672f1dec630ba7ab2e17ec7cc"
+    },
+    {
+      "file": "thud.wav",
+      "frames": 24785,
+      "sha256": "2917cab7e75fe9c57a85654a37c4ae7ac78aa6ae5f42c1a664b3cc2e204a33a0"
+    },
+    {
+      "file": "warning.wav",
+      "frames": 6175,
+      "sha256": "51b327eff0df9ec6a76f11d45647ff3f77767646bb724b133bb14173e5e4e53f"
+    },
+    {
+      "file": "whoosh.wav",
+      "frames": 8380,
+      "sha256": "c881ae83d372e65a636f6813cf2fb4f84e8047205d651c7a852c03a5cc709a12"
+    }
+  ]
+}

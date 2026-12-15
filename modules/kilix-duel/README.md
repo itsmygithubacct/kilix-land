@@ -40,3 +40,15 @@ Run `make test` or `make sanitize` in this directory to exercise it.
 See [the header](include/kilix_duel.h) for bounds and
 [the tests](tests/check.c) for runnable examples. Distributed under the
 [MIT license](LICENSE).
+
+## Movement on a floor
+
+For games with depth, include [kilix_duel_floor.h](include/kilix_duel_floor.h).
+Use separate coordinates for the floor and elevation. On each tick
+`kd_walk` applies an integer displacement and returns the edges the
+actor moved into. For example, reverse the horizontal velocity only
+on `KD_LEFT | KD_RIGHT`. A step parallel to the wall is free.
+`kd_edges` tests proximity even at rest. `kd_in_range` gates actions on
+both axes. `kd_space` separates two footprints along the axis of least
+relative overlap so actors can pass on either side of one another.
+The caller supplies speed, depth scale and inclusive center bounds.

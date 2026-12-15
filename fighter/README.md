@@ -102,16 +102,18 @@ bobbing, stage particles and dash trails.
 
 ## Development
 
-The C11 simulation advances 60 fixed ticks per second. [cast.c](src/cast.c)
+The C11 simulation advances 60 fixed ticks per second. [cast.c](../cabinet/cast.c)
 defines the roster, [moves.c](src/moves.c) defines the techniques and
 [bout.c](src/bout.c) resolves the same inputs for human and CPU players.
 [kilix-duel](../modules/kilix-duel/) supplies the shared command queue,
 tap history, timing, collision and round accounting. The game kit handles
 the terminal, fixed-step loop, input, audio, score table and state store.
-The renderer draws `kilix-assets` atlas regions onto a soft-raster canvas.
+The [shared arcade code](../cabinet/README.md) draws `kilix-assets` atlas
+regions onto a soft-raster canvas and drives input and stereo playback
+for both Fighter and [Wrestling](../wrestling/README.md).
 
 The pinned SDK is shared with Land's plant archive. The build picks up
-`kilix-duel` from the SDK when available and otherwise builds the copy
+`kilix-duel` from SDKs with `kilix_duel_floor.h` and otherwise builds the copy
 under `modules/`. Use `KILIX_DUEL_DIR=/path/to/kilix-game-sdk/kilix-duel`
 to test another copy. Start from a clean build when switching SDK trees.
 
@@ -123,7 +125,7 @@ to test another copy. Start from a clean build when switching SDK trees.
 | `make fighter-balance KF_REPEATS=100` | Simulates 38,000 non-mirror sets and reports each matchup |
 | `./kilix-fighter --headless 1800` | Runs 30 seconds of simulated play with a sampled render checksum |
 | `./kilix-fighter --demo --no-save` | Starts a live exhibition and returns to the menu |
-| `make test` | Tests both games, including Land's conservatory |
+| `make test` | Tests all three games, including Land's conservatory |
 | `make sanitize` | Rebuilds and tests with Clang address and undefined-behavior sanitizers |
 
 See the [asset notes](../assets/fighter/README.md) for character sources,

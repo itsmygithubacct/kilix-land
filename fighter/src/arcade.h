@@ -3,7 +3,6 @@
 
 #include "fight.h"
 #include "kilix_game_scores.h"
-#include "kitty_input.h"
 
 enum { KF_LADDER = 5, KF_RECORDS = 8, KF_MATCH_INTRO = 105,
        KF_DEFAULT_SEED = 0x582719, KF_DEMO_WAIT = 60*25 };
@@ -36,22 +35,6 @@ typedef struct kf_arcade {
     kf_keys last[2];
 } kf_arcade;
 
-typedef struct kf_pad {
-    int axis[8];
-    unsigned held, tap;
-} kf_pad;
-
-typedef struct kf_input {
-    kf_keys keyboard[2];
-    kf_pad pad[2];
-    int repeat[2];
-    unsigned repeat_direction[2];
-    bool focus_lost, legacy;
-    uint8_t expires[2][8];
-    int mouse_x, mouse_y;
-    bool mouse_click, mouse_move;
-} kf_input;
-
 extern const char *const kf_titles[TITLE_ITEMS];
 extern const char *const kf_difficulties[3];
 extern const char *const kf_dummies[DUMMY_COUNT];
@@ -62,8 +45,6 @@ void kf_init(kf_arcade *a, uint32_t seed);
 void kf_step(kf_arcade *a, const kf_keys keys[2]);
 void kf_demo(kf_arcade *a);
 void kf_start(kf_arcade *a, kf_mode mode, int p1, int p2, int stage);
-void kf_input_event(kf_input *in, const kittyin_event *event);
-void kf_input_pad(kf_input *in, const kittyin_gamepad_event *event);
 void kf_input_step(kf_input *in, kf_arcade *a);
 int kf_menu_count(const kf_arcade *a);
 const char *kf_menu_item(const kf_arcade *a, int index);

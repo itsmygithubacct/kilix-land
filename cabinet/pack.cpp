@@ -1,11 +1,12 @@
 // Authoring helper only. Builds the in-game straight-alpha grid from the
 // original 4x4 ink sheet. Never needed to compile or play either game.
-// c++ -std=c++17 -O2 fighter/tools/pack.cpp -lpng -o build/pack
+// c++ -std=c++17 -O2 cabinet/pack.cpp -lpng -o build/pack
 #include <png.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <stdexcept>
 #include <vector>
 
@@ -47,7 +48,7 @@ struct Part {
     }
 };
 
-static std::vector<Part> parts(const Image& image, std::vector<int>& label)
+static std::vector<Part> parts(const Image& image, std::vector<int>& label,int grid)
 {
     int w=image.w,h=image.h;
     std::vector<Part> all;
@@ -75,11 +76,11 @@ static std::vector<Part> parts(const Image& image, std::vector<int>& label)
         if (part.size>1400) all.push_back(part);
     }
     std::sort(all.begin(),all.end(),[](Part a, Part b){return a.size>b.size;});
-    if (all.size()<16) throw std::runtime_error("missing or touching silhouettes");
-    all.resize(16);
+    if ((int)all.size()<grid*grid) throw std::runtime_error("missing or touching silhouettes");
+    all.resize(grid*grid);
     std::sort(all.begin(),all.end(),[](Part a, Part b){return a.y0+a.y1<b.y0+b.y1;});
-    for(int i=0;i<16;i+=4)
-        std::sort(all.begin()+i,all.begin()+i+4,[](Part a,Part b){return a.x0<b.x0;});
+    for(int i=0;i<grid*grid;i+=grid)
+        std::sort(all.begin()+i,all.begin()+i+grid,[](Part a,Part b){return a.x0<b.x0;});
     /* Recover antialiasing, assigning only pixels close to a real shape. */
     for (auto &p:all) {
         if (p.size < w*h/220) throw std::runtime_error("fragment");
@@ -99,7 +100,7 @@ static std::vector<Part> parts(const Image& image, std::vector<int>& label)
 }
 
 static void place(const Image& in,const std::vector<int>& labels,const Part& p,
-                  int cell,Image& output)
+                  int cell,Image& output,int grid,bool wrestling)
 {
     constexpr int cw=304, ch=240;
     // Anatomical root is close to the center of the feet in guard. The
@@ -108,12 +109,25 @@ static void place(const Image& in,const std::vector<int>& labels,const Part& p,
                                  .52,.35,.37,.40,.51,.57,.50,.49};
     static const int heights[]={208,206,155,205,191,188,165,214,
                                 203,198,146,156,167,190,92,210};
+    static const double ring_pivot[]={.49,.48,.50,.45,.40,.51,.50,.48,
+                                      .50,.50,.50,.50,.44,.49,.50,.50};
+    static const int ring_height[]={208,208,182,169,182,166,225,140,
+                                    124,146,98,132,123,160,139,226};
+    static const int referee_height[]={225,161,101,206};
     double h=p.y1-p.y0+1.,w=p.x1-p.x0+1.;
     double scale=heights[cell]/h;
     if (cell==14) scale=213./w;
+    if (wrestling) {
+        scale=ring_height[cell]/h;
+        if (cell>=8 && cell<=11) {
+            static const int spans[]={255,220,215,208};
+            scale=spans[cell-8]/w;
+        }
+    }
+    if (grid==2) scale=referee_height[cell]/h;
     // Keep horizontal extents clear of adjacent cells, including after
     // the root is moved for a far-reaching pose.
-    double pivot_x=w*pivot[cell];
+    double pivot_x=w*(grid==2?.50:wrestling?ring_pivot[cell]:pivot[cell]);
     scale=std::min({scale,147./pivot_x,147./(w-pivot_x),228./h});
     for (int v=0;v<ch;v++) for (int u=0;u<cw;u++) {
         const double left=p.x0+pivot_x+(u-cw/2)/scale, right=left+1/scale;
@@ -131,7 +145,7 @@ static void place(const Image& in,const std::vector<int>& labels,const Part& p,
                 sum[3]+=a;
             }
         if (sum[3]*scale*scale<6.) continue;
-        int dest=((v+cell/4*ch)*output.w+u+cell%4*cw)*4;
+        int dest=((v+cell/grid*ch)*output.w+u+cell%grid*cw)*4;
         for(int c=0;c<3;++c) output.data[dest+c]=(unsigned char)std::round(sum[c]/sum[3]);
         output.data[dest+3]=(unsigned char)std::round(sum[3]*scale*scale);
     }
@@ -139,15 +153,18 @@ static void place(const Image& in,const std::vector<int>& labels,const Part& p,
 
 int main(int argc,char **argv)
 {
-    if (argc!=3) {
-        std::fprintf(stderr,"usage: pack SOURCE.png OUTPUT.png\n");
+    bool ring=argc==4 && !std::strcmp(argv[3],"wrestling");
+    bool ref=argc==4 && !std::strcmp(argv[3],"referee");
+    if (argc!=3 && !ring && !ref) {
+        std::fprintf(stderr,"usage: pack SOURCE.png OUTPUT.png [wrestling|referee]\n");
         return 2;
     }
     try {
-        Image in(argv[1]),out(4*304,4*240);
+        int grid=ref?2:4;
+        Image in(argv[1]),out(grid*304,grid*240);
         std::vector<int> labels(in.w*in.h,0);
-        auto frames=parts(in,labels);
-        for(int i=0;i<16;++i) place(in,labels,frames[i],i,out);
+        auto frames=parts(in,labels,grid);
+        for(int i=0;i<grid*grid;++i) place(in,labels,frames[i],i,out,grid,ring);
         out.write(argv[2]);
     } catch(const std::exception &e) {
         std::fprintf(stderr,"%s: %s\n",argv[1],e.what());

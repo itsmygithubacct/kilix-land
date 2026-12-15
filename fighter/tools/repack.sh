@@ -9,7 +9,7 @@ source_dir=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../.."
 out=build/fighter/repacked
 mkdir -p "$out"
-"${CXX:-c++}" -std=c++17 -Wall -Wextra -O2 fighter/tools/pack.cpp \
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -O2 cabinet/pack.cpp \
     -lpng -o build/fighter/pack
 for id in kilix badger keeper hare ram rook cipher patch mara kestrel \
           arden mira sol tamsin golem pip mo dot beryl moon

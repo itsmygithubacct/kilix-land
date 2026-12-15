@@ -1,4 +1,18 @@
-#include "fight.h"
+#include "cast.h"
+
+int kf_clamp(int n, int low, int high)
+{
+    return n < low ? low : n > high ? high : n;
+}
+
+uint32_t kf_random(uint32_t *s)
+{
+    if (!*s) *s = 0x91beef33u;
+    *s ^= *s << 13;
+    *s ^= *s >> 17;
+    *s ^= *s << 5;
+    return *s;
+}
 
 const char *const kf_worlds[] = {
     "LEGEND OF KILIX", "CHUMRUNNER", "KILIX FANTASY", "PLEB BOUND"
