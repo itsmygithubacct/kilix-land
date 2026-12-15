@@ -1,5 +1,6 @@
 #include "app.h"
 
+#include "kitty_terminal_session.h"
 #include <string.h>
 
 /*
@@ -34,6 +35,12 @@ static int direction_of(uint32_t key, int *dx, int *dy)
     return 1;
 }
 
+bool land_quit_key(const kittykb_event *event)
+{
+    return event && event->action == KITTYKB_ACTION_PRESS &&
+           (kittyts_is_interrupt(event) || letter(event, 'q'));
+}
+
 bool land_input_key(land_input *input, const kittykb_event *event)
 {
     int dx;
@@ -41,6 +48,7 @@ bool land_input_key(land_input *input, const kittykb_event *event)
     bool press;
     if (!input || !event) return false;
     press = event->action == KITTYKB_ACTION_PRESS;
+    if (land_quit_key(event)) return true;
     if (direction_of(event->key, &dx, &dy)) {
         /* Menus follow key repeat; walking follows the held state. */
         if (event->action != KITTYKB_ACTION_RELEASE) {
@@ -52,9 +60,6 @@ bool land_input_key(land_input *input, const kittykb_event *event)
     }
     if (!press) return false;
     input->any_pressed = true;
-    if ((letter(event, 'c') && (event->modifiers & KITTYKB_MOD_CTRL) != 0u) ||
-        letter(event, 'q'))
-        return true;
     if (letter(event, 'c')) input->cast_pressed = true;
     else if (letter(event, 'z') || letter(event, 'j'))
         input->attack_pressed = true;

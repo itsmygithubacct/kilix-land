@@ -62,6 +62,7 @@ void land_input_merge(land_input *pending, const land_input *current);
 /* input.c: one device event into a land_input. land_input_key returns true
  * for quit (Q or Ctrl+C). Mouse coordinates are terminal pixels; origin is
  * where the frame sits in the terminal. */
+bool land_quit_key(const kittykb_event *event);
 bool land_input_key(land_input *input, const kittykb_event *event);
 bool land_input_mouse(land_input *input, const kittyin_mouse_event *mouse,
                       const ki_td_view *view, int origin_x, int origin_y);

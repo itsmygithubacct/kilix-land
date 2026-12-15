@@ -30,13 +30,6 @@ static int start_terminal(kittyts_session *session, int input_fd,
 static kittyts_session terminal_session;
 static uint32_t last_movement_key;
 
-static bool event_letter(const kittykb_event *event, char lower)
-{
-    char upper = (char)(lower - 'a' + 'A');
-    return kittykb_event_matches_key(event, (uint32_t)(unsigned char)lower) ||
-           kittykb_event_matches_key(event, (uint32_t)(unsigned char)upper);
-}
-
 static uint32_t normalize_movement_key(uint32_t key)
 {
     if (key == (uint32_t)'w' || key == (uint32_t)'W') return KITTYKB_KEY_UP;
@@ -127,10 +120,7 @@ static bool poll_input(land_input *input, bool *quit_requested,
         if (event.kind != KITTYIN_EVENT_KEY) continue;
         if (conservatory) {
             const kittykb_event *key = &event.data.key;
-            if (key->action == KITTYKB_ACTION_PRESS &&
-                ((event_letter(key, 'c') &&
-                  (key->modifiers & KITTYKB_MOD_CTRL) != 0u) ||
-                 event_letter(key, 'q')))
+            if (land_quit_key(key))
                 *quit_requested = true;
             else if (key->action == KITTYKB_ACTION_PRESS &&
                      key->key == KITTYKB_KEY_ESCAPE)

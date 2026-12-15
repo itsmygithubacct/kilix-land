@@ -694,6 +694,13 @@ static bool input_mapping(void)
     CHECK(land_input_key(&input, &event), "Q quits");
     event = key_event((uint32_t)'c', KITTYKB_ACTION_PRESS, KITTYKB_MOD_CTRL);
     CHECK(land_input_key(&input, &event), "Ctrl+C quits");
+    event.key = 0x0441u;
+    event.base_layout_key = 'c';
+    CHECK(land_input_key(&input, &event), "Ctrl+C through the base layout quits");
+    event.action = KITTYKB_ACTION_RELEASE;
+    CHECK(!land_quit_key(&event), "releasing Ctrl+C does not quit");
+    event = key_event(3u, KITTYKB_ACTION_PRESS, 0u);
+    CHECK(land_input_key(&input, &event), "legacy Ctrl+C quits");
 
     /* The pointer lands in logical space through the frame's origin. */
     CHECK(ki_td_soft_renderer_init(&renderer, 960, 540) &&
