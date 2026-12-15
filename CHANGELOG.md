@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- The Conservatory uses the greenhouse update that keeps large frame
+  edits visible in inline terminals.
 - Normal exits no longer send redundant frame resets to Kitty. An
   interrupted frame still triggers terminal recovery.
 - Connecting a gamepad with the stick tilted no longer starts a walk
