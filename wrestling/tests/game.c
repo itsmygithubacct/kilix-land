@@ -129,6 +129,8 @@ static void controls(void)
     tap('m');
     assert(g.dummy==SPAR);
     tap('m');
+    assert(g.dummy==COACH && g.drill==KICK_OUT_DRILL);
+    tap('m');
     tap('t');
     assert(!g.match.tick && g.dummy==STAND);
     tap('l');
@@ -228,9 +230,47 @@ static void gym(void)
     press(RESET);
     for (int i=0;i<44;++i) kw_step(&g,(kf_keys[2]){{LEFT|UP,0},{0}});
     press(ART);
-    assert(g.match.p[0].move==DIVE && g.drill==DRILLS && g.solved==(1<<DRILLS)-1);
+    assert(g.match.p[0].move==DIVE && g.drill==KICK_OUT_DRILL);
+    press(OK);
+    assert(g.dummy==COACH && g.drill==KICK_OUT_DRILL);
+    idle(300);
+    assert(g.drill==KICK_OUT_DRILL && g.solved==(1<<KICK_OUT_DRILL)-1);
+    press(RESET);
+    idle(62);
+    assert(g.match.pair.kind==COVER);
+    press(HAND);
+    assert(g.match.pair.attempt && !g.coach_wait);
+    for (int i=0;i<110 && !kw_kick_window(&g.match.pair);++i) press(0);
+    assert(kw_kick_window(&g.match.pair));
+    press(HAND);
+    assert(g.match.p[0].escapes && g.coach_pass);
+    idle(48);
+    assert(g.drill==REVERSAL_DRILL);
+    for (int i=0;i<130 && g.match.pair.kind!=WINDUP;++i) press(0);
+    assert(g.match.pair.kind==WINDUP);
+    press(GUARD);
+    assert(g.match.pair.attempt && !g.coach_pass);
+    idle(168);
+    assert(g.drill==REVERSAL_DRILL);
+    press(RESET);
+    for (int i=0;i<190 && !kw_can_reverse(&g.match.pair);++i) press(0);
+    assert(kw_can_reverse(&g.match.pair));
+    press(GUARD);
+    assert(g.match.p[0].reversals && g.coach_pass);
+    idle(48);
+    assert(g.drill==GUARD_DRILL);
+    idle(155);
+    assert(g.drill==GUARD_DRILL);
+    for (int t=0;t<140 && !g.coach_pass;++t)
+        kw_step(&g,(kf_keys[2]){{GUARD,0},{0}});
+    assert(g.coach_pass);
+    idle(48);
+    assert(g.dummy==STAND && g.drill==DRILLS && g.solved==(1<<DRILLS)-1);
     assert(!g.dirty && !g.save.victories && !g.save.pins);
-    puts("PASS all seven gym drills from player input without changing career totals");
+    press(OK);
+    idle(300);
+    assert(g.drill==KICK_OUT_DRILL && !g.coach_pass);
+    puts("PASS ten gym drills including live kick-outs, reversals, guard and coach retries");
 }
 
 static void decision(int winner)

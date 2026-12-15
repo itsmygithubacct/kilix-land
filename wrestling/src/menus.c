@@ -196,7 +196,7 @@ static void venue(kf_paint *v,const kw_game *g)
         kf_type(v,CENTER,871,339,19,PEARL,">");
     }
     const char *descriptions[]={"Pin or submission","Win two falls","Most falls wins"};
-    kf_head(v,CENTER,758,398,16,PEARL,gym?"Seven practice drills":descriptions[g->rule]);
+    kf_head(v,CENTER,758,398,16,PEARL,gym?"Ten practice drills":descriptions[g->rule]);
     kf_type(v,CENTER,758,433,14,MUTED,gym?"M   Cycle partner":"Left / Right   Rules");
     footer(v,"Up / Down   Arena","Enter   Start       Esc   Back");
 }
@@ -349,7 +349,7 @@ static void guide(kf_paint *v,const kw_game *g)
          {"Best of three","Take two falls. Each fall starts with a fresh clock."},
          {"Iron match","Score more falls than your rival before the bell."},
          {"Championship","Defeat five challengers. A loss costs ten percent of your score."},
-         {"Practice","M changes dummy. V shows reach. T resets the ring."},
+         {"Practice","Enter for defense. M partner. V reach. T reset."},
          {"Pad shortcuts","Start pauses. The bumpers switch dummy and reset in practice."},
          {"Menus","Esc or P pauses. To quit, choose Main menu, then Exit."}}
     };

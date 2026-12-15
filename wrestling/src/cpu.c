@@ -31,7 +31,12 @@ static kf_keys linked(kw_match *m,int i,int d)
         cpu->hold=cpu->run=0;
         if (l->kind==WINDUP) {
             int odds=8+d*13+(l->move==BOMB?9:0)-(l->move==FINISHER?6:0);
-            if (roll(cpu,100)<odds) cpu->react=l->duration-3-roll(cpu,6);
+            if (l->owner!=i && l->move!=FINISHER) {
+                cpu->throws_seen=l->move==cpu->last_throw?cpu->throws_seen+1:1;
+                cpu->last_throw=l->move;
+                odds+=kf_clamp(cpu->throws_seen-1,0,2)*(d==2?32:d==1?14:3);
+            }
+            if (roll(cpu,100)<kf_clamp(odds,0,94)) cpu->react=l->duration-3-roll(cpu,6);
         } else if (l->kind==CLINCH) cpu->react=14+roll(cpu,20)-3*d;
     }
     if (l->kind==SUBMISSION) {
@@ -46,6 +51,9 @@ static kf_keys linked(kw_match *m,int i,int d)
         /* One attempt per count. Early pins are less likely to stick. */
         int hp=kw_stamina(p);
         int chance=5+d*5+hp*(84+d*6)/100;
+        /* A familiar takedown is easier to roll out of. Mixing approaches
+         * removes this bonus, even after a long sequence. */
+        chance+=kf_clamp(cpu->repeats-1,0,3)*(d==2?12:5*d);
         if (hp>55 && l->count==2) chance=100;
         bool aim=roll(cpu,100)<chance;
         cpu->react=l->target+(aim?roll(cpu,5)-2:-l->window-3);
@@ -99,6 +107,12 @@ static kf_keys plan(kw_match *m,int i,int d)
             else if (risk<22) cpu->direction=steer(-dx,dy);
         }
     }
+    if (d && cpu->repeats>=2 && q->state==STAGGER && x<195 && y<32 &&
+        q->duration-q->age>8) {
+        cpu->hold=cpu->cool=0;
+        if (x<=110) return tap(p->pop==MAX_POP?ART:FOOT,0);
+        return (kf_keys){toward,0};
+    }
     if (cpu->hold) {
         --cpu->hold;
         return (kf_keys){GUARD,0};
@@ -116,7 +130,12 @@ static kf_keys plan(kw_match *m,int i,int d)
             int hp=kw_stamina(q);
             if (hp>37 && !q->grounded && q->duration-q->age>20 && risk<76)
                 return tap(HAND,0);
-            bool lock=hp<=37 && risk<(style==TECH?46:14);
+            /* Give a new player time to learn the mat before the first count. */
+            if (!d && (m->phase_tick<9*KF_HZ || hp>70))
+                return (kf_keys){steer(x<115?-dx:0,0),0};
+            int pressure=style==TECH?46:14;
+            if (q->escapes>=2 && cpu->repeats>=2) pressure+=15*d;
+            bool lock=hp<=37 && risk<pressure;
             return tap(lock?ART:FOOT,kw_on_ropes(q)?DOWN:0);
         }
         return (kf_keys){approach,0};
@@ -132,6 +151,17 @@ static kf_keys plan(kw_match *m,int i,int d)
     if (y>30) return (kf_keys){approach,0};
 
     if (p->pop==MAX_POP && x<113) return tap(ART,0);
+    /* A predictable tie-up can be intercepted just outside grabbing range.
+     * Only use the opponent's previous approaches, never the next input. */
+    if (d && cpu->repeats>=2 && (cpu->approach==GRAB || cpu->approach==CHOP) &&
+        x<129 && risk<d*29) {
+        cpu->cool=8;
+        if (x<102 && risk<16) {
+            cpu->direction=steer(-dx,p->pos.y>0?-1:1);
+            return (kf_keys){cpu->direction,0};
+        }
+        return tap(HAND,0);
+    }
     if (p->state==SPRINT && x<151) return tap(HAND,0);
     if (x>204) {
         if (x>260 && risk<(style==EXPRESS?15:4) && p->state!=SPRINT) {
@@ -163,8 +193,14 @@ kf_keys kw_cpu(kw_match *m,int i,int difficulty)
     const kw_fighter *p=&m->p[i],*q=&m->p[1-i];
     int d=kf_clamp(difficulty,0,2);
     kf_keys none={0};
+    cpu->rookie=d==0;
     if (m->phase!=LIVE || m->freeze) return none;
     if (m->pair.kind!=SEPARATE) return linked(m,i,d);
+    if (q->state==ATTACK && !q->age && q->move!=ELBOW && q->move!=SPECIAL &&
+        q->move!=FOREARM && q->move!=BIG_BOOT) {
+        cpu->repeats=cpu->approach==q->move?cpu->repeats+1:1;
+        cpu->approach=q->move;
+    }
     if (cpu->cool) --cpu->cool;
     if (cpu->think) --cpu->think;
     if (!kw_ready(p)) {
@@ -176,9 +212,13 @@ kf_keys kw_cpu(kw_match *m,int i,int difficulty)
         if (p->duration-p->age==1) cpu->cool=10-4*d+roll(cpu,6);
         return none;
     }
+    bool read=d && cpu->repeats>=2 && cpu->approach==q->move;
+    int range=read && q->move==DROPKICK?211:162;
+    if (read && q->move==DROPKICK && q->age<8 && d==2 && !cpu->hold)
+        return (kf_keys){steer(q->pos.x-p->pos.x,q->pos.y-p->pos.y),0};
     if (q->state==ATTACK && !p->cooldown && !cpu->hold &&
-        q->age==(int)kw_timing(q->move).startup-4 && kw_reach(p,q,162,42) &&
-        roll(cpu,100)<4+12*d) {
+        q->age==(int)kw_timing(q->move).startup-4 && kw_reach(p,q,range,42) &&
+        roll(cpu,100)<4+12*d+(read?32*d:0)) {
         cpu->hold=9;
         return tap(GUARD,0);
     }

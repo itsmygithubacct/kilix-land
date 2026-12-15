@@ -1,10 +1,11 @@
 #include "tour.h"
+#include "rules.h"
 
 #include <limits.h>
 
 const char *const game_modes[]={"Championship","Exhibition","Two players","Practice"};
 const char *const difficulties[]={"Rookie","Pro","Legend"};
-const char *const dummies[]={"Stand","Guard","Reverse","Spar"};
+const char *const dummies[]={"Stand","Guard","Reverse","Spar","Coach"};
 const char *const labels[]={"CPU skill","Match clock","Music","Sound","Motion","Hints"};
 const int choices[]={3,3,11,11,2,2};
 const int seconds[]={60,120,180};
@@ -109,6 +110,14 @@ static void bout(kw_game *g)
     }
     kw_init_match(&g->match,g->pick[0],g->pick[1],g->stage,rule,
                   seconds[g->save.setting[CLOCK]],g->mode==PRACTICE,kf_random(&g->seed));
+    if (g->mode==PRACTICE && g->dummy==COACH) {
+        kw_match *m=&g->match;
+        m->p[0].pos=point(-41,0);
+        m->p[1].pos=point(41,0);
+        if (g->drill==KICK_OUT_DRILL) kw_action(&m->p[0],DOWNED,120);
+        g->coach_wait=0;
+        g->coach_pass=false;
+    }
     enter(g,g->mode==PRACTICE?RING:FACEOFF);
 }
 
@@ -261,6 +270,70 @@ static void options(kw_game *g,int dx,bool ok,bool cancel)
     play(g,NAV);
 }
 
+static void next_drill(kw_game *g)
+{
+    g->drill=g->dummy==COACH?KICK_OUT_DRILL:0;
+    while (g->drill<DRILLS && (g->solved&(1<<g->drill))) ++g->drill;
+}
+
+static void change_partner(kw_game *g,kw_dummy partner)
+{
+    bool coaching=g->dummy==COACH || partner==COACH;
+    g->dummy=partner;
+    if (coaching) {
+        next_drill(g);
+        if (partner==COACH && g->drill==DRILLS) g->drill=KICK_OUT_DRILL;
+        bout(g);
+    }
+    play(g,NAV);
+}
+
+/* Set up the same pin, power bomb and chop used in live matches. The
+ * player must supply the answer through the normal input and timing code. */
+static void coach(kw_game *g,kf_keys keys[2])
+{
+    const kw_match *m=&g->match;
+    unsigned answer=g->drill==KICK_OUT_DRILL?HAND:GUARD;
+    keys[0].tap&=answer;
+    keys[0].held&=answer;
+    keys[1]=(kf_keys){0};
+    if (g->coach_wait) { keys[0]=(kf_keys){0}; return; }
+    if (g->drill==KICK_OUT_DRILL && m->pair.kind!=COVER) keys[0]=(kf_keys){0};
+    if (m->tick==60) keys[1].tap=g->drill==GUARD_DRILL?HAND:FOOT;
+    if (m->pair.kind==CLINCH && m->pair.age==24) keys[1]=(kf_keys){DOWN,FOOT};
+}
+
+static void feedback(kw_game *g)
+{
+    kw_match *m=&g->match;
+    if (g->coach_wait) {
+        if (--g->coach_wait) return;
+        if (g->coach_pass) {
+            if (++g->drill==DRILLS) {
+                change_partner(g,STAND);
+                kw_call(&g->match,"Defense complete",76,0x58ffac);
+                return;
+            }
+        }
+        bout(g);
+        return;
+    }
+    const kw_fighter *p=&m->p[0];
+    bool passed=g->drill==KICK_OUT_DRILL?p->escapes>0:
+                g->drill==REVERSAL_DRILL?p->reversals>0:
+                (m->sounds&((1u<<SHIELD)|(1u<<COUNTER)))!=0;
+    if (passed) {
+        g->coach_pass=true;
+        g->solved|=1<<g->drill;
+        play(g,HYPE);
+        kw_call(m,"Good defense",48,0x58ffac);
+        g->coach_wait=48;
+    } else if (m->p[1].pins || m->p[1].hits || m->tick>280) {
+        kw_call(m,"Try again",56,0xffca46);
+        g->coach_wait=56;
+    }
+}
+
 static void drills(kw_game *g)
 {
     const kw_match *m=&g->match;
@@ -276,7 +349,7 @@ static void drills(kw_game *g)
     if (g->solved!=solved) {
         g->solved=solved;
         play(g,HYPE);
-        while (g->drill<DRILLS && (solved&(1<<g->drill))) ++g->drill;
+        next_drill(g);
     }
 }
 
@@ -295,10 +368,11 @@ static void ringside(kw_game *g,const kf_keys input[2],unsigned tap)
     } else if (g->mode==PRACTICE) {
         if (tap&RESET) { bout(g); play(g,ACCEPT); return; }
         if (tap&BOXES) g->boxes=!g->boxes;
-        if (tap&MODE) {
-            g->dummy=(kw_dummy)(((int)g->dummy+1)%DUMMIES);
-            play(g,NAV);
+        if (tap&OK) {
+            change_partner(g,g->dummy==COACH?STAND:COACH);
+            return;
         }
+        if (tap&MODE) change_partner(g,(kw_dummy)(((int)g->dummy+1)%DUMMIES));
         switch(g->dummy) {
         case STAND: keys[1]=(kf_keys){0}; break;
         case DEFEND: keys[1]=(kf_keys){GUARD,0}; break;
@@ -306,6 +380,7 @@ static void ringside(kw_game *g,const kf_keys input[2],unsigned tap)
             keys[1]=(kf_keys){0,kw_can_reverse(&m->pair)?GUARD:0};
             break;
         case SPAR: keys[1]=kw_cpu(m,1,g->save.setting[SKILL]); break;
+        case COACH: coach(g,keys); break;
         default: break;
         }
     } else if (g->mode!=LOCAL) {
@@ -327,7 +402,10 @@ static void ringside(kw_game *g,const kf_keys input[2],unsigned tap)
         retry(&g->save.resume);
         g->save.active=g->dirty=true;
     }
-    if (g->mode==PRACTICE && !demo) drills(g);
+    if (g->mode==PRACTICE && !demo) {
+        if (g->dummy==COACH) feedback(g);
+        else drills(g);
+    }
     g->sounds|=m->sounds;
     if (!demo && !g->settled && !m->next_fall &&
         (m->phase==VERDICT || m->phase==COMPLETE)) verdict(g);

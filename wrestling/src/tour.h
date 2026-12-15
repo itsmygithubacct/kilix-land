@@ -4,7 +4,8 @@
 #include "mat.h"
 #include "kilix_game_scores.h"
 
-enum { TOUR_STOPS=5, KW_SCORES=8, GUIDE_PAGES=5, DRILLS=7, DEMO_TICKS=25*KF_HZ };
+enum { TOUR_STOPS=5, KW_SCORES=8, GUIDE_PAGES=5, DEMO_TICKS=25*KF_HZ };
+enum { KICK_OUT_DRILL=7, REVERSAL_DRILL, GUARD_DRILL, DRILLS };
 typedef enum kw_mode { TOUR, EXHIBITION, LOCAL, PRACTICE, MODES } kw_mode;
 typedef enum kw_screen {
     TITLE, CONTINUE_TOUR, PICK, VENUE, FACEOFF, RING, PAUSED, RESULT,
@@ -12,7 +13,7 @@ typedef enum kw_screen {
 } kw_screen;
 typedef enum kw_item { INSTRUCTIONS=MODES, SHOWCASE, PREFS, EXIT_GAME, CHOICES } kw_item;
 typedef enum kw_setting { SKILL, CLOCK, MUSIC, EFFECTS, MOTION, HINTS, SETTINGS } kw_setting;
-typedef enum kw_dummy { STAND, DEFEND, REVERSE, SPAR, DUMMIES } kw_dummy;
+typedef enum kw_dummy { STAND, DEFEND, REVERSE, SPAR, COACH, DUMMIES } kw_dummy;
 
 typedef struct kw_run {
     int hero, leg, route[TOUR_STOPS], score, continues, difficulty;
@@ -38,8 +39,8 @@ typedef struct kw_game {
     unsigned sounds, tick;
     int age, idle, cursor, menu, page, pick[2], choosing, stage;
     int earned, rank, wins[2], drill, solved;
-    int menu_delay;
-    bool boxes, quit, dirty, save_error, settled;
+    int menu_delay, coach_wait;
+    bool boxes, quit, dirty, save_error, settled, coach_pass;
     kf_keys last[2];
 } kw_game;
 

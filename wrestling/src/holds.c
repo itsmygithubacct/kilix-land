@@ -263,6 +263,7 @@ static void ground_hold(kw_match *m)
     } else {
         l->target=28+(int)(kf_random(&m->seed)%6);
         l->window=3+kw_stamina(q)*11/100;
+        if (m->ai[l->owner].rookie && l->window<9) l->window=9;
         l->duration=COUNT_TICKS*3;
     }
     if (kw_on_ropes(q)) l->duration=24;

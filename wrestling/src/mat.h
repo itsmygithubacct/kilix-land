@@ -84,6 +84,10 @@ typedef struct kw_link {
 typedef struct kw_ai {
     uint32_t seed;
     int think, hold, run, mode, react, cool, plan;
+    kw_move approach;
+    kw_throw last_throw;
+    int repeats, throws_seen;
+    bool rookie;
     unsigned direction;
 } kw_ai;
 

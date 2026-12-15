@@ -188,16 +188,21 @@ static void hint_bar(kf_paint *v,const kw_game *g)
             static const char *const lesson[]={
                 "Move up or down","G twice to slam","G then H to whip",
                 "H up close for finisher","G over rival to pin",
-                "H in a corner to dive","H over rival for a tap out","All drills complete"
+                "H in a corner to dive","H over rival for a tap out",
+                "Tap F in green to kick out","Tap R in green to reverse","Hold R to block",
+                "All drills complete"
             };
             _Static_assert(sizeof lesson/sizeof *lesson==DRILLS+1,"gym lesson count");
             hint=lesson[g->drill];
+            if (g->dummy!=COACH && g->drill>=KICK_OUT_DRILL && g->drill<DRILLS)
+                hint="Enter   Defense drills";
         }
         kw_fit(v,CENTER,x+201,504,16,352,i?SKY:PEARL,hint);
     }
     if (g->match.practice) {
-        kf_slab(v,287,77,386,25,7,INK,219);
-        kf_head(v,CENTER,480,83,13,PEARL,"M  Dummy       V  Range       T  Reset");
+        kf_slab(v,260,77,434,25,7,INK,219);
+        kf_head(v,CENTER,480,83,13,PEARL,g->dummy==COACH?
+                "Enter  Free practice       T  Retry":"M  Partner    Enter  Defense    V  Range    T  Reset");
         if (g->boxes) {
             /* These are effective inputs after both layouts are combined. */
             unsigned bits=g->last[0].held|g->last[0].tap;
@@ -357,7 +362,7 @@ static void hud(kf_paint *v,const kw_game *g)
         hint_bar(v,g);
         if (m->banner_time>0) {
             if (m->phase_tick<40) callout(v,216,m->banner,GOLD,42);
-            else callout(v,93,m->banner,m->banner_color,18);
+            else callout(v,m->practice?127:93,m->banner,m->banner_color,18);
         }
     }
 }
