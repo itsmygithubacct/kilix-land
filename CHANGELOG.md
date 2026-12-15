@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Normal exits no longer send redundant frame resets to Kitty. An
+  interrupted frame still triggers terminal recovery.
 - Connecting a gamepad with the stick tilted no longer starts a walk
   or scrolls the menu before the first input.
 - Conservatory saves work when `~/.local/share` is a symlink. Land
