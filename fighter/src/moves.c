@@ -7,7 +7,8 @@
  * feet in logical pixels. Contact is evaluated once per pulse. */
 static const kf_tech basics[] = {
     [NONE]       = MOVE(0,0,0, 0,0,0,0,0,0,0, MID,READY,READY,0,0,0),
-    [LIGHT]      = MOVE(4,3,9, 53,15,33,7,93,99,145, HIGH,WIND,JAB,0,0,1),
+    /* Even at maximum tempo, guard becomes available before a second jab. */
+    [LIGHT]      = MOVE(4,3,9, 53,14,33,7,93,99,145, HIGH,WIND,JAB,0,0,1),
     [HEAVY]      = MOVE(10,4,16, 101,20,65,39,111,71,125, MID,WIND,CROSS,0,0,1),
     [ROUNDHOUSE] = MOVE(8,5,14, 87,19,58,18,128,75,129, MID,KNEE,KICK,0,0,1),
     [LOW]        = MOVE(11,5,22, 91,20,66,14,134,5,43, LOW_HIT,DUCK,SWEEP,83,0,1),

@@ -100,6 +100,11 @@ static void run_attack(kw_match *m,int side)
     default: if (t<spec->time.startup) speed=2*U; break;
     }
     if (p->connected) speed=0;
+    /* At the closest depth both wrestlers can legitimately share an x.
+     * Don't lunge through a stationary target before contact is tested. */
+    const kw_fighter *q=&m->p[1-side];
+    if (speed && abs(q->pos.y-p->pos.y)<=spec->depth*U)
+        speed=kf_clamp((q->pos.x-p->pos.x)*p->dir,0,speed);
     kd_walk(mat,&p->pos,(kd_point){speed*p->dir,0});
 }
 

@@ -132,6 +132,28 @@ static void mechanics(void)
     puts("PASS combat: 40 signature variants, active frames, cancels, trades, defenses, jumps, walls and rounds");
 }
 
+static void corner_guard(void)
+{
+    for (int a=0;a<KF_COUNT;++a) for (int d=0;d<KF_COUNT;++d)
+        for (int side=0;side<2;++side) {
+            close_range(side?d:a,side?a:d,80);
+            kf_actor *attacker=&b.p[side],*target=&b.p[1-side];
+            target->x=(side?KF_LEFT:KF_RIGHT)*KF_UNIT;
+            attacker->x=target->x+(side?80:-80)*KF_UNIT;
+            int before=target->life,after=0;
+            for (int t=0;t<50;++t) {
+                kf_keys keys[2]={{0}};
+                keys[side].tap=HAND;
+                if (after) keys[1-side].held=GUARD;
+                kf_bout_step(&b,keys);
+                if (!after && target->life<before) after=target->life;
+                if (after) assert(target->life==after);
+            }
+            assert(after && target->guard<KF_MAX_GUARD && attacker->best_combo==1);
+        }
+    puts("PASS all 800 corner pairs can guard the next jab");
+}
+
 static void tournament(void)
 {
     int total=0, ticks=0, draws=0, timeouts=0, left=0, best=0;
@@ -175,6 +197,7 @@ static void tournament(void)
 int main(void)
 {
     mechanics();
+    corner_guard();
     tournament();
     return 0;
 }

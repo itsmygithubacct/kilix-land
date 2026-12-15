@@ -240,8 +240,12 @@ static void pin(void)
     step(FOOT,0);
     assert(m.pair.duration<COUNT_TICKS);
     idle(25);
-    assert(!p->pins && q->state==DOWNED && m.pair.kind==SEPARATE);
-    idle(18);
+    assert(!p->pins && q->state==RISING && m.pair.kind==SEPARATE);
+    assert(q->invulnerable && !q->escapes);
+    begin();
+    p->pos=point(251,104);
+    q->pos=point(333,110);
+    kw_action(q,DOWNED,70);
     step(FOOT|DOWN,0);
     assert(m.pair.kind==DRAG);
     until(COVER,34);
@@ -336,12 +340,83 @@ static void submissions(void)
     kw_action(q,DOWNED,80);
     step(ART,0);
     idle(46);
-    assert(!p->submissions && q->state==DOWNED);
+    assert(!p->submissions && kw_ready(q) && !q->escapes);
+    begin();
+    p->pos=point(219,-102);
+    q->pos=point(326,-104);
+    kw_action(q,DOWNED,80);
     step(DOWN|ART,0);
     assert(m.pair.kind==DRAG);
     until(SUBMISSION,31);
     assert(m.pair.duration==COUNT_TICKS*LOCK_BEATS && !kw_on_ropes(q));
     puts("PASS submission rhythm, perfect defense, missed answers, score, rope break and pull in");
+}
+
+static void escape_windows(void)
+{
+    for (int i=0;i<2;++i) for (int sub=0;sub<2;++sub) {
+        begin();
+        kw_fighter *a=&m.p[i],*d=&m.p[1-i];
+        int dir=i?-1:1;
+        a->pos=point(dir*251,0);
+        d->pos=point(dir*333,0);
+        kw_action(d,DOWNED,70);
+        int escaped=0;
+        for (int t=0;t<1200;++t) {
+            unsigned button=sub?ART:FOOT;
+            step(i?0:button,i?button:0);
+            if (!t) assert(m.pair.kind==(sub?SUBMISSION:COVER));
+            if (!escaped && m.pair.kind==SEPARATE && kw_ready(d)) escaped=t;
+        }
+        assert(escaped && escaped<90 && !a->pins && !a->submissions);
+    }
+    for (int defense=0;defense<3;++defense) {
+        begin();
+        lock_up(HAND);
+        until(SEPARATE,20);
+        int free_ticks=0;
+        for (int t=0;t<40 && m.pair.kind==SEPARATE;++t) {
+            unsigned key=defense==2?HAND:defense==1?GUARD:0;
+            kw_step_match(&m,(kf_keys[2]){{FOOT,FOOT},{key,key&HAND}});
+            if (kw_ready(q)) ++free_ticks;
+        }
+        if (defense==2) assert(q->hits && p->hits==1);
+        else assert(free_ticks>0);
+    }
+    begin();
+    m.freeze=3;
+    step(0,GUARD);
+    idle(3);
+    assert(q->state==BLOCKING && q->parry);
+    idle(1);
+    assert(q->state==IDLE && !q->guard_queued);
+    begin();
+    lock_up(FOOT|DOWN);
+    idle(18);
+    assert(!kw_can_reverse(&m.pair));
+    idle(5);
+    m.freeze=2;
+    step(0,GUARD);
+    idle(2);
+    assert(q->reversals==1);
+    puts("PASS rope breaks, knee escape, distinct throw cues and guard through impact freeze");
+}
+
+static void stacked(void)
+{
+    for (int dir=-1;dir<=1;dir+=2) for (int dx=-30;dx<=30;++dx)
+        for (int move=0;move<3;++move) {
+            begin();
+            p->pos=point(dx,dir*28);
+            q->pos=point(0,0);
+            if (move==2) p->pop=MAX_POP;
+            step(move?ART:FOOT,0);
+            idle(13);
+            if (!move) assert(m.pair.kind==CLINCH);
+            else if (move==1) assert(p->hits==1);
+            else assert(m.pair.kind==WINDUP && m.pair.move==FINISHER);
+        }
+    puts("PASS close-depth grabs, dropkicks and finishers from both directions");
 }
 
 static void rules_tests(void)
@@ -417,6 +492,8 @@ int main(void)
     finishers();
     pin();
     submissions();
+    escape_windows();
+    stacked();
     rules_tests();
     return 0;
 }

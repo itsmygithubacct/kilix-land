@@ -71,7 +71,8 @@ static void reverse(kw_match *m)
 
 static void windup(kw_match *m,kw_throw move,unsigned held)
 {
-    static const int time[THROWS]={25,28,34,20,19,25};
+    /* Quick knees and whips resolve before the power bomb reversal cue. */
+    static const int time[THROWS]={25,28,38,20,19,25};
     kw_link *l=&m->pair;
     for (int i=0;i<2;++i) l->start[i]=m->p[i].pos;
     l->kind=WINDUP;
@@ -143,7 +144,8 @@ static void release_knee(kw_match *m)
     kw_fighter *p=&m->p[side],*q=&m->p[1-side];
     kw_damage(m,side,91);
     kw_action(p,RECOVER,14);
-    kw_action(q,STAGGER,27);
+    /* Both can act together. A buffered chop beats an immediate re-grab. */
+    kw_action(q,STAGGER,14);
     q->velocity.x=p->dir*4*U;
     kw_impact(m,side,false,72);
     m->pair=(kw_link){0};
@@ -297,14 +299,13 @@ static void break_cover(kw_match *m,bool rope)
     kw_fighter *p=&m->p[side],*q=&m->p[1-side];
     kw_action(p,RECOVER,rope?13:25);
     p->velocity.x=-p->dir*3*U;
+    /* Every broken hold guarantees a stand-up, including at the ropes. */
+    kw_action(q,RISING,17);
+    q->invulnerable=29;
     if (rope) {
-        kw_action(q,DOWNED,55);
-        q->grounded=true;
         kw_call(m,"Rope break",40,0xffcf36);
     } else {
         ++q->escapes;
-        kw_action(q,RISING,17);
-        q->invulnerable=29;
         kw_call(m,m->pair.submission?"Lock broken":"Kick out",49,team_colors[1-side]);
         kw_give(m,1-side,18);
     }

@@ -63,7 +63,7 @@ typedef struct kw_fighter {
     int chain_best, damage, hits, throws, reversals, pins, escapes, specials, dives, submissions;
     int message_time;
     const char *message;
-    bool connected, rebound, grounded;
+    bool connected, rebound, grounded, guard_queued;
     kw_state state;
     kw_move move;
     kd_buffer inputs;

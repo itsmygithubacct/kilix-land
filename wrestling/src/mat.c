@@ -281,9 +281,17 @@ void kw_step_match(kw_match *m,const kf_keys keys[2])
                 (uint16_t)(keys[i].held|keys[i].tap),(uint16_t)(follow?27:10)});
         }
     }
-    if (m->freeze) { --m->freeze; return; }
+    if (m->freeze) {
+        for (int i=0;i<2;++i)
+            if (keys[i].tap&GUARD) m->p[i].guard_queued=true;
+        --m->freeze;
+        return;
+    }
+    kf_keys active[2]={keys[0],keys[1]};
     for (int i=0;i<2;++i) {
         kw_fighter *p=&m->p[i];
+        if (p->guard_queued) active[i].tap|=GUARD;
+        p->guard_queued=false;
         if (p->message_time) --p->message_time;
         if (p->invulnerable) --p->invulnerable;
         if (p->cooldown) --p->cooldown;
@@ -299,7 +307,7 @@ void kw_step_match(kw_match *m,const kf_keys keys[2])
      * uses the final score, while a hold already in progress plays out. */
     if (!m->practice && m->remaining>0 && --m->remaining<=KF_HZ*10 && m->remaining%KF_HZ==0)
         sound(m,WARNING);
-    if (m->pair.kind!=SEPARATE) kw_link_step(m,keys);
-    else kw_move_step(m,keys);
+    if (m->pair.kind!=SEPARATE) kw_link_step(m,active);
+    else kw_move_step(m,active);
     time_decision(m);
 }
