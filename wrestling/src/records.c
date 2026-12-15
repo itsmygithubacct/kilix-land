@@ -79,7 +79,6 @@ void kw_load(kw_game *g,kilixstate_store *store,const char *base)
 bool kw_store(kw_game *g,kilixstate_store *store)
 {
     if (!g->dirty) return !g->save_error;
-    g->dirty=false;
     if (!store || !store->initialized) { g->save_error=true; return false; }
     uint8_t bytes[PAYLOAD];
     size_t n=0;
@@ -105,6 +104,7 @@ bool kw_store(kw_game *g,kilixstate_store *store)
     bool ok=kilixstate_writer_result(&w)==KILIXSTATE_CODEC_OK &&
         kilix_score_table_encode(&s->records,bytes+w.offset,kilixstate_writer_remaining(&w),&n)
         && kilixstate_save(store,bytes,w.offset+n)==KILIXSTATE_OK;
+    if (ok) g->dirty=false;
     g->save_error=!ok;
     return ok;
 }

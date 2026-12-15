@@ -33,7 +33,7 @@ static void step(kc_host *h)
     kw_game *g=h->state;
     kw_input_step(&h->input,g);
     kw_sound_step(&h->audio,g);
-    if (g->dirty && !h->transient && g->screen!=OPTIONS) save(h);
+    if (kc_save_due(h,g->screen,g->dirty && g->screen!=OPTIONS)) save(h);
     h->playing=g->screen==RING;
     h->quit=g->quit;
 }

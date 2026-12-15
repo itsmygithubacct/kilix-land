@@ -30,7 +30,7 @@ static void step(kc_host *h)
     kf_arcade *a=h->state;
     kf_input_step(&h->input,a);
     kf_sound_step(&h->audio,a);
-    if (a->dirty && !h->transient && a->screen!=OPTIONS) save(h);
+    if (kc_save_due(h,a->screen,a->dirty && a->screen!=OPTIONS)) save(h);
     h->playing=a->screen==ARENA;
     h->quit=a->quit;
 }

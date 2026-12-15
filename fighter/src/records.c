@@ -59,7 +59,6 @@ bool kf_save_store(kf_arcade *a,kilixstate_store *store)
     if (!a->dirty) return !a->save_error;
     if (!store || !store->initialized) {
         a->save_error=true;
-        a->dirty=false;
         return false;
     }
     uint8_t bytes[SAVE_SIZE];
@@ -74,7 +73,7 @@ bool kf_save_store(kf_arcade *a,kilixstate_store *store)
         kilix_score_table_encode(&a->save.table,bytes+w.offset,
                                   kilixstate_writer_remaining(&w),&n) &&
         kilixstate_save(store,bytes,w.offset+n)==KILIXSTATE_OK;
-    a->dirty=false;
+    if (ok) a->dirty=false;
     a->save_error=!ok;
     return ok;
 }

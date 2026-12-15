@@ -240,7 +240,12 @@ static void persistent_state(void)
     a.save.setting[MOTION]=0;
     a.save.setting[MUSIC]=4;
     a.dirty=true;
-    assert(kf_save_store(&a,&store) && !a.dirty);
+    /* Fail a real write even under a privileged test runner. */
+    int fd=store.directory_fd;
+    store.directory_fd=-1;
+    assert(!kf_save_store(&a,&store) && a.save_error && a.dirty);
+    store.directory_fd=fd;
+    assert(kf_save_store(&a,&store) && !a.dirty && !a.save_error);
     assert(kilixstate_store_path(&store,path,sizeof path)==KILIXSTATE_OK);
     snprintf(subdir,sizeof subdir,"%s",store.directory_path);
     kilixstate_store_close(&store);

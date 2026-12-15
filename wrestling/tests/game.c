@@ -303,7 +303,12 @@ static void persistence(void)
     g.save.pins=67;
     g.save.reversals=39;
     kw_save saved=g.save;
-    assert(kw_store(&g,&store) && !g.dirty);
+    /* Fail a real write even under a privileged test runner. */
+    int fd=store.directory_fd;
+    store.directory_fd=-1;
+    assert(!kw_store(&g,&store) && g.save_error && g.dirty);
+    store.directory_fd=fd;
+    assert(kw_store(&g,&store) && !g.dirty && !g.save_error);
     kilixstate_store_close(&store);
 
     kw_init(&g,34);

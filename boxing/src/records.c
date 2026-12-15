@@ -73,7 +73,6 @@ void kb_load(kb_game *g,kilixstate_store *store,const char *base)
 bool kb_store(kb_game *g,kilixstate_store *store)
 {
     if (!g->dirty) return !g->save_error;
-    g->dirty=false;
     if (!store || !store->initialized) { g->save_error=true; return false; }
     uint8_t data[KB_SAVE_BYTES];
     kilixstate_writer w;
@@ -102,5 +101,6 @@ bool kb_store(kb_game *g,kilixstate_store *store)
     }
     g->save_error=kilixstate_writer_result(&w)!=KILIXSTATE_CODEC_OK ||
         kilixstate_save(store,data,w.offset)!=KILIXSTATE_OK;
+    if (!g->save_error) g->dirty=false;
     return !g->save_error;
 }

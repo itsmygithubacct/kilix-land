@@ -30,7 +30,7 @@ static void step(kc_host *h)
     kb_game *g=h->state;
     kb_input(&h->input,g);
     kb_sound_step(&h->audio,g);
-    if (!h->transient && g->dirty && g->screen!=OPTIONS) save(h);
+    if (kc_save_due(h,g->screen,g->dirty && g->screen!=OPTIONS)) save(h);
     h->playing=g->screen==ARENA || g->screen==TRAIN;
     h->quit=g->quit;
 }

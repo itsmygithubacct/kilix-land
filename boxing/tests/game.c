@@ -457,7 +457,12 @@ static void saves(void)
     g.save.knockouts=7;
     g.save.clears=3;
     kb_save saved=g.save;
-    assert(kb_store(&g,&store) && !g.dirty);
+    /* Fail a real write even under a privileged test runner. */
+    int fd=store.directory_fd;
+    store.directory_fd=-1;
+    assert(!kb_store(&g,&store) && g.save_error && g.dirty);
+    store.directory_fd=fd;
+    assert(kb_store(&g,&store) && !g.dirty && !g.save_error);
     kilixstate_store_close(&store);
     start();
     kb_load(&g,&store,base);
