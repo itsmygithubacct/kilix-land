@@ -1,0 +1,219 @@
+#include "paint.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static const char *const scenery[]={
+    "hearthmarket","nullmarket","emberlight","mapleloop","title","logo"
+};
+
+static bool load_art(kf_paint *v,const kilix_asset_manifest *m,
+                     const kilix_asset_locator *root,int i)
+{
+    const char *id=i<KF_COUNT ? kf_cast[i].id:scenery[i-KF_COUNT];
+    const kilix_asset_manifest_atlas *entry=kilix_asset_manifest_find_atlas(m,id);
+    char path[4096];
+    const kilix_asset_image *im=NULL;
+    kilix_asset_limits limit;
+    kilix_asset_limits_init(&limit);
+    unsigned grid=i<KF_COUNT?4u:1u;
+    if (!entry || entry->columns!=grid || entry->rows!=grid ||
+        kilix_asset_resolve(root,entry->path,path,sizeof path)!=KILIX_ASSET_OK ||
+        kilix_asset_cache_load_png(&v->cache,path,&limit,&im)!=KILIX_ASSET_OK ||
+        im->width!=entry->width || im->height!=entry->height ||
+        !kilix_asset_atlas_init_grid(&v->art[i],im,grid,grid)) return false;
+    if (i<KF_COUNT) return im->width==1216 && im->height==960;
+    if (i==KF_LOGO) return im->width>100 && im->height>50;
+    if (i==KF_TITLE ? (im->width!=KF_W || im->height!=KF_H)
+                     : (im->width!=1024 || im->height!=576)) return false;
+
+    sr_canvas *c=&v->scene[i-KF_COUNT];
+    if (!sr_canvas_init(c,(int)im->width,(int)im->height)) return false;
+    for (int y=0;y<c->h;++y) {
+        const uint8_t *row=im->pixels+(size_t)y*im->stride;
+        for (int x=0;x<c->w;++x,row+=4)
+            c->px[y*c->w+x]=0xff000000u | (unsigned)row[0]<<16 |
+                           (unsigned)row[1]<<8 | row[2];
+    }
+    return true;
+}
+
+bool kf_paint_init(kf_paint *v,const char *root)
+{
+    *v=(kf_paint){0};
+    kilix_asset_locator locator;
+    kilix_asset_locator_init(&locator);
+    locator.source_root=root;
+    kilix_asset_manifest m={0};
+    char path[4096];
+    bool ok=sr_canvas_init(&v->canvas,KF_W,KF_H) &&
+        kilix_asset_cache_init(&v->cache,KF_ATLASES,128u*1024u*1024u) &&
+        kilix_asset_resolve(&locator,"manifest.json",path,sizeof path)==KILIX_ASSET_OK &&
+        kilix_asset_manifest_load_json(&m,path,512u*1024u)==KILIX_ASSET_OK &&
+        m.game && !strcmp(m.game,"kilix-fighter") && m.atlas_count==KF_ATLASES;
+    for (int i=0;ok && i<KF_ATLASES;++i) {
+        ok=load_art(v,&m,&locator,i);
+        if (!ok) fprintf(stderr,"Cannot load %s under %s\n",
+                        i<KF_COUNT ? kf_cast[i].id:scenery[i-KF_COUNT],root);
+    }
+    kilix_asset_manifest_clear(&m);
+    if (!ok) { kf_paint_free(v); return false; }
+    kf_text_init();
+    return true;
+}
+
+void kf_paint_free(kf_paint *v)
+{
+    kilix_asset_cache_clear(&v->cache);
+    sr_canvas_free(&v->canvas);
+    for (int i=0;i<=KF_WORLDS;++i) sr_canvas_free(&v->scene[i]);
+    *v=(kf_paint){0};
+}
+
+void kf_scene(kf_paint *v,int scene,int x,int y)
+{
+    const sr_canvas *s=&v->scene[scene];
+    sr_blit(&v->canvas,s,(KF_W-s->w)/2+x,(KF_H-s->h)/2+y);
+}
+
+void kf_box(kf_paint *v,int x,int y,int w,int h,unsigned color,int alpha)
+{
+    if (w<=0 || h<=0 || alpha<=0) return;
+    sr_fill_rect(&v->canvas,(float)x,(float)y,(float)w,(float)h,
+                 color,(float)alpha/255.f);
+}
+
+void kf_slab(kf_paint *v,int x,int y,int w,int h,int slant,unsigned color,int alpha)
+{
+    if (w<=0 || h<=0 || alpha<=0) return;
+    const float xs[]={(float)(x+slant),(float)(x+w+slant),(float)(x+w),(float)x};
+    const float ys[]={(float)y,(float)y,(float)(y+h),(float)(y+h)};
+    sr_fill_convex(&v->canvas,xs,ys,4,color,(float)alpha/255.f);
+}
+
+void kf_disc(kf_paint *v,int x,int y,int r,unsigned c,int alpha)
+{
+    sr_fill_circle(&v->canvas,(float)x,(float)y,(float)r,c,(float)alpha/255.f);
+}
+
+void kf_line(kf_paint *v,int x,int y,int tx,int ty,int width,unsigned c,int alpha)
+{
+    sr_line(&v->canvas,(float)x,(float)y,(float)tx,(float)ty,
+            (float)width,c,(float)alpha/255.f,0,0);
+}
+
+/* Frayed ends on a swash of paint. Keep the ink pattern fixed as the
+ * selection moves so it never flickers across menu frames. */
+void kf_stripe(kf_paint *v,int x,int y,int w,int h,unsigned c)
+{
+    kf_slab(v,x,y+2,w,h-4,h/3,c,255);
+    uint32_t n=137;
+    for (int k=0;k<24;++k) {
+        int dy=(int)(kf_random(&n)%(unsigned)h);
+        int tail=(int)(kf_random(&n)%41u)-10;
+        int start=(int)(kf_random(&n)%24u);
+        kf_box(v,x+(h-dy)/3-start,y+dy,w+tail+start,1+(k%3),c,210);
+    }
+    for (int k=0;k<10;++k)
+        kf_slab(v,x+w+13+(int)(kf_random(&n)%45u),y+(int)(kf_random(&n)%(unsigned)h),
+                k%6+1,k%3+1,2,c,180);
+}
+
+void kf_glow(kf_paint *v,int x,int y,int r,unsigned c,int alpha)
+{
+    for(int i=10;i>=1;--i) kf_disc(v,x,y,r*i/10,c,alpha*(12-i)/49);
+}
+
+/* Composite directly from a borrowed kilix-assets region. Filtering uses
+ * premultiplied color to prevent transparent edge pixels bleeding into
+ * the outlines. No per-draw allocations or temporary mirrored sheets. */
+static inline unsigned mix_channel(unsigned a,unsigned b,unsigned t)
+{
+    return (a*(256u-t)+b*t)>>8;
+}
+
+static inline unsigned mix_rgb(unsigned a,unsigned b,unsigned t)
+{
+    unsigned rb=(((a&0xff00ffu)*(256u-t)+(b&0xff00ffu)*t)>>8)&0xff00ffu;
+    unsigned g=(((a&0x00ff00u)*(256u-t)+(b&0x00ff00u)*t)>>8)&0x00ff00u;
+    return rb|g;
+}
+
+void kf_stamp(kf_paint *v,kilix_asset_region s,int x,int y,int w,int h,
+              int dir,int alpha,unsigned tint,int blend)
+{
+    sr_canvas *c=&v->canvas;
+    if (!s.pixels || !s.width || !s.height || w<=0 || h<=0 || alpha<=0) return;
+    int x0=kf_clamp(x,c->clip_x0,c->clip_x1),x1=kf_clamp(x+w,c->clip_x0,c->clip_x1);
+    int y0=kf_clamp(y,c->clip_y0,c->clip_y1),y1=kf_clamp(y+h,c->clip_y0,c->clip_y1);
+    if (x0>=x1 || y0>=y1) return;
+    int step_x=(int)s.width*65536/w,step_y=(int)s.height*65536/h;
+    int max_x=((int)s.width-1)*256,max_y=((int)s.height-1)*256;
+    int start=(x0-x)*step_x+step_x/2-32768;
+    if (dir<0) { start=max_x*256-start; step_x=-step_x; }
+    for (int j=y0;j<y1;++j) {
+        int fy=kf_clamp(((j-y)*step_y+step_y/2-32768)/256,0,max_y);
+        const uint8_t *row=s.pixels+(size_t)(fy>>8)*s.stride;
+        const uint8_t *below=fy==max_y ? row : row+s.stride;
+        uint32_t *dst=c->px+j*c->w+x0;
+        unsigned b=(unsigned)fy&255u;
+        int pos=start;
+        for (int i=x0;i<x1;++i,++dst,pos+=step_x) {
+            int fx=kf_clamp(pos/256,0,max_x);
+            int col=(fx>>8)*4;
+            const uint8_t *p=row+col,*r=below+col;
+            const uint8_t *q=fx==max_x?p:p+4,*t=fx==max_x?r:r+4;
+            if (!(p[3]|q[3]|r[3]|t[3])) continue;
+            unsigned a=(unsigned)fx&255u;
+            unsigned color,opacity;
+            if ((p[3]&q[3]&r[3]&t[3])==255) {
+                opacity=(unsigned)alpha;
+                color=0;
+                for (int k=0;k<3;++k) color=(color<<8)|
+                    mix_channel(mix_channel(p[k],q[k],a),mix_channel(r[k],t[k],a),b);
+            } else {
+                unsigned wp=p[3]*(256-a)*(256-b),wq=q[3]*a*(256-b);
+                unsigned wr=r[3]*(256-a)*b,wt=t[3]*a*b;
+                unsigned sum=wp+wq+wr+wt;
+                if (sum<65536u) continue;
+                opacity=(sum>>16)*(unsigned)alpha/255;
+                color=0;
+                for (int k=0;k<3;++k)
+                    color=(color<<8)|((p[k]*wp+q[k]*wq+r[k]*wr+t[k]*wt)/sum);
+            }
+            if (blend>0) color=mix_rgb(color,tint,(unsigned)blend);
+            if (opacity<255) color=mix_rgb(*dst,color,opacity);
+            *dst=0xff000000u|color;
+        }
+    }
+}
+
+void kf_sprite(kf_paint *v,int id,kf_pose pose,int dir,int x,int feet,
+               int height,int alpha,unsigned tint,int blend)
+{
+    int w=304*height/208,h=240*height/208;
+    kilix_asset_region s=kilix_asset_atlas_cell(v->art+id, (unsigned)pose%4,(unsigned)pose/4);
+    kf_stamp(v,s,x-w/2,feet-234*height/208,w,h,dir,alpha,tint,blend);
+}
+
+void kf_avatar(kf_paint *v,int id,int x,int y,int size,int dir)
+{
+    static const int offset[KF_COUNT]={
+        11,6,12,8,5, 9,5,9,5,5, 9,10,12,7,7, 8,7,6,6,9
+    };
+    int crop= id==3 || id==4 || id==11 || id==14 ? 135 : 111;
+    kilix_asset_region s=kilix_asset_image_region(v->art[id].image,
+        (unsigned)(152+offset[id]-crop/2),20,(unsigned)crop,(unsigned)crop);
+    kf_stamp(v,s,x,y,size,size,dir,255,0,0);
+}
+
+void kf_draw(kf_paint *v,const kf_arcade *a)
+{
+    v->tick=a->tick;
+    v->dx=v->dy=0;
+    v->motion=a->save.setting[MOTION]!=0;
+    sr_canvas_reset_clip(&v->canvas);
+    if (a->screen==ARENA || a->screen==DEMO || a->screen==BREAK)
+        kf_arena(v,a);
+    if (a->screen!=ARENA && a->screen!=DEMO) kf_menus(v,a);
+}

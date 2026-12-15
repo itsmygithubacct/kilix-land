@@ -33,4 +33,5 @@ jobs:
             build/app-render-test/
             build/cast-preview/
             build/training-preview/
+            build/fighter/preview/
           if-no-files-found: ignore

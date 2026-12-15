@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- Kilix Fighter runs as a second executable from the same repository.
+  Twenty fighters from four worlds compete in Arcade, Versus CPU, Local
+  Versus and Training. The game includes original art and music, separate
+  records, an in-game move list and an attract mode.
+- A reusable `kilix-duel` module provides input buffering, move phases,
+  mirrored collision and round scoring. A compatible SDK checkout can
+  supply it directly. The conservatory's existing SDK pin stays in place.
+- Headless match tests, terminal negotiation tests, deterministic renders,
+  an optional balance report and an optional gameplay video target.
+
 ### Fixed
 
 - Starting in a terminal that is still opening its tab no longer fails:

@@ -6,6 +6,11 @@ your cast's training range for a five-opponent **Range Trial**, chase medals
 and passport stamps, or walk up to the conservatory to tend a real
 houseplant that keeps growing while you are away.
 
+This repository also builds [**Kilix Fighter**](fighter/README.md), a
+two-player arcade fighting game with Land's 16 crew members and four
+playable rivals. Run `make kilix-fighter` and `./kilix-fighter` for the
+tournament.
+
 ![The title plaza](docs/title.png)
 
 - **Legend of Kilix:** Kilix, Ember Badger, Beacon Keeper and Hare Courier,
@@ -95,7 +100,10 @@ list of test and render flags.
 | `kilix games play kilix-land` | install from the catalog if needed, then play |
 | `./kilix-land` | run a local build |
 | `./kilix-land --version` | print the version |
-| `make` | build the game and the plant's generated assets |
+| `make` | build both games and the plant's generated assets |
+| `make kilix-fighter` | build Fighter on its own |
+| `./kilix-fighter` | open the Fighter menu ([controls and modes](fighter/README.md)) |
+| `make fighter-test` | test Fighter, its SDK module, terminal startup and art |
 | `make test` | parity check, SDK check, then every headless self-test and render |
 | `make sanitize` | rebuild with address and undefined-behavior sanitizers and test |
 | `make parity-check` / `make parity-sync` | verify / regenerate data copied from the source games |
@@ -301,7 +309,12 @@ source calculations.
 make test
 ```
 
-The test suite checks:
+The [Fighter tests](fighter/README.md#development) run alongside Land.
+They exercise all 400 ordered fighter pairs, every Arcade route, keyboard
+and controller events, an isolated pseudoterminal, offline stereo mixing
+and the sprite sheets. Fighter renders go to `build/fighter/preview/`.
+
+The Land test suite checks:
 
 - that Land and pleb-plant-grower build from one `kilix-game-sdk` commit;
 - menu wrapping, cast confirmation, all four cast profiles, and all 36
@@ -366,6 +379,10 @@ symlinks beside it:
 | `third_party/kilix-top-down-engine` | `kilix-game-sdk/kilix-top-down-engine` |
 | `third_party/kilix-assets` | `kilix-game-sdk/kilix-assets` |
 | `third_party/kilix-ui` | `kilix-game-sdk/kilix-ui` |
+
+Fighter shares game-kit and assets. Its [duel module](modules/kilix-duel/)
+builds from the SDK when present or from the included source copy.
+See [Fighter asset provenance](assets/fighter/README.md) for its art and audio.
 
 Clone with `--recurse-submodules`, or run
 `git submodule update --init --recursive` in an existing checkout. The

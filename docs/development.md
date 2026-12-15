@@ -8,7 +8,12 @@ What the test suite checks and how the shared libraries are wired in. The same t
 make test
 ```
 
-The test suite checks:
+The [Fighter tests](../fighter/README.md#development) run alongside Land.
+They exercise all 400 ordered fighter pairs, every Arcade route, keyboard
+and controller events, an isolated pseudoterminal, offline stereo mixing
+and the sprite sheets. Fighter renders go to `build/fighter/preview/`.
+
+The Land test suite checks:
 
 - that Land and pleb-plant-grower build from one `kilix-game-sdk` commit;
 - menu wrapping, cast confirmation, all four cast profiles, and all 36
@@ -73,6 +78,10 @@ symlinks beside it:
 | `third_party/kilix-top-down-engine` | `kilix-game-sdk/kilix-top-down-engine` |
 | `third_party/kilix-assets` | `kilix-game-sdk/kilix-assets` |
 | `third_party/kilix-ui` | `kilix-game-sdk/kilix-ui` |
+
+Fighter shares game-kit and assets. Its [duel module](../modules/kilix-duel/)
+builds from the SDK when present or from the included source copy.
+See [Fighter asset provenance](../assets/fighter/README.md) for its art and audio.
 
 Clone with `--recurse-submodules`, or run
 `git submodule update --init --recursive` in an existing checkout. The

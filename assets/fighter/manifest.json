@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "game": "kilix-fighter",
+  "provenance": {
+    "original_project_material_only": true,
+    "generation_records": "prompts.json"
+  },
+  "atlases": [
+    {
+      "id": "kilix",
+      "path": "art/kilix.png",
+      "sha256": "5fe4e15732737bdd6d265033bf02bdd17da69026ffdada01ce8cc8b8962822b5",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "badger",
+      "path": "art/badger.png",
+      "sha256": "08e1dcf9c49f3ac315c16015635d0c080486f238a1dcd56def4e8366ac748eed",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "keeper",
+      "path": "art/keeper.png",
+      "sha256": "395efbe026b9acfd9df4d625e98ceebf65e93792000fca05367286f0b5f10485",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "hare",
+      "path": "art/hare.png",
+      "sha256": "158ddb006c84a390b69455633771a1d5d96072917a033ce23f119431dc4f8f0d",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "ram",
+      "path": "art/ram.png",
+      "sha256": "dff046d38c939cc7fb2e1f290ddc5850bf39c4b78e3795e8b8a36547bc1a6acc",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "rook",
+      "path": "art/rook.png",
+      "sha256": "d5078bfbd27ba43e7d3dca88be26b885b53d9310bdca7ac76b0c4905065ec51f",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "cipher",
+      "path": "art/cipher.png",
+      "sha256": "40b078f0ffaac3dea854d2dee512ca5a87095ee38efe1823fd0f13590ac9d377",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "patch",
+      "path": "art/patch.png",
+      "sha256": "e34974cb58c8a1dbaad0d4b3a08288d7cf2ca42ea3bd53d206bb98e09a214a20",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "mara",
+      "path": "art/mara.png",
+      "sha256": "1234fc1d58fb6494f5f983d7bb602baf3c686109dc17c29b5c6a3bb0c01a0c30",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "kestrel",
+      "path": "art/kestrel.png",
+      "sha256": "bc5741c581f47c603832aecc3f78f08ecb08b2d20eb8b633a6e9ce1f4f0f860a",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "arden",
+      "path": "art/arden.png",
+      "sha256": "b010a35e461c348aca85aa81e2fd6585553cfa7b96a01b7876f22ffd2b66a249",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "mira",
+      "path": "art/mira.png",
+      "sha256": "1d22685c3eaea859d486abb485575d25f0b9d8be0a95d2111a027033a7324216",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "sol",
+      "path": "art/sol.png",
+      "sha256": "68a1bb65e586add89dfcc7cb0752fdbdf887a76f137439077e34bf8433274773",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "tamsin",
+      "path": "art/tamsin.png",
+      "sha256": "23eaa3f9405274ca5ec8b1bc6ffe9ab8ab38019bf84c12df55e531fea43ee974",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "golem",
+      "path": "art/golem.png",
+      "sha256": "eeca202875d1ed0316c27b25464b21230aae930ffa93c53d06d22f6d1268cee1",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "pip",
+      "path": "art/pip.png",
+      "sha256": "3a23c801c74b2b1913b0116b1bb9f667b1da4b8364ac78651121350238019626",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "mo",
+      "path": "art/mo.png",
+      "sha256": "bd58fd42a6ad934bd520db481d109e2dd6231d814b813cbb7cd53b2dd4815a74",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "dot",
+      "path": "art/dot.png",
+      "sha256": "7fee381349b74a44c34b82a2b88614f44018a7b64b248ddc7c5fc4e1c5fa02ac",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "beryl",
+      "path": "art/beryl.png",
+      "sha256": "6461592d6fdd6b8ca9ab3fcefd077df54a612fd924de73f61034337d9e8fbaf5",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "moon",
+      "path": "art/moon.png",
+      "sha256": "6564f99aa51e4616097172fc2443d5ad68b0cf3dfc3fc57c9daff7ebb2d8ed86",
+      "alpha_required": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "width": 1216,
+        "height": 960,
+        "cell_width": 304,
+        "cell_height": 240
+      }
+    },
+    {
+      "id": "hearthmarket",
+      "path": "art/hearthmarket.png",
+      "sha256": "cfd175d1eb69c77f1f333857e9ffad57513a179bae315a16edf541c227cbbb98",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "nullmarket",
+      "path": "art/nullmarket.png",
+      "sha256": "8f8a3e181ed576157b24ef0a12c6357a0755c647150ec26bab2f46f4a053b807",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "emberlight",
+      "path": "art/emberlight.png",
+      "sha256": "0bf7105329e359934e4f27102de18279564e211ea0c008076d5d8d44c123f1d2",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "mapleloop",
+      "path": "art/mapleloop.png",
+      "sha256": "1aebab07bc6bbf9cd218e55859e601d2e2476d2148092a3d570ec8b43f16e845",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 1024,
+        "height": 576,
+        "cell_width": 1024,
+        "cell_height": 576
+      }
+    },
+    {
+      "id": "title",
+      "path": "art/title.png",
+      "sha256": "37034fb399e8419a71b57f274f3ec65400f757015ae9f5266582816ff5d39d0b",
+      "alpha_required": false,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 960,
+        "height": 540,
+        "cell_width": 960,
+        "cell_height": 540
+      }
+    },
+    {
+      "id": "logo",
+      "path": "art/logo.png",
+      "sha256": "e564f6ec8036b6dbe7718d769ae4e9d2e62d9dc50b0df2b7545aecf2573f6ae2",
+      "alpha_required": true,
+      "grid": {
+        "columns": 1,
+        "rows": 1,
+        "width": 800,
+        "height": 381,
+        "cell_width": 800,
+        "cell_height": 381
+      }
+    }
+  ],
+  "bitmaps": []
+}

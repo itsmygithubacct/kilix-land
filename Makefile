@@ -123,20 +123,37 @@ test-deps:
 	$(MAKE) -C $(KILIX_TOP_DOWN_ROOT) \
 		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)" test
 
+# Do not mix instrumented and ordinary objects in the SDK's archives.
+# Keep both executables, the game objects and the render fixtures separate
+# too, so switching back to a regular build never needs a manual clean.
+SAN_ROOT := $(abspath build/sanitize)
+SAN_SDK := $(SAN_ROOT)/build/sdk
+SAN_FLAGS := CC=clang CFLAGS="$(SANITIZE_CFLAGS)" \
+	EXTRA_LDFLAGS=-fsanitize=address,undefined \
+	KILIX_GAME_KIT_BUILD_DIR="$(SAN_SDK)/kit" \
+	KILIX_ASSETS_BUILD_DIR="$(SAN_SDK)/assets" \
+	KILIX_TOP_DOWN_BUILD_DIR="$(SAN_SDK)/top-down" \
+	SOFT_RASTER_BUILD_DIR="$(SAN_SDK)/raster"
+
+sanitize: export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+sanitize: export UBSAN_OPTIONS=halt_on_error=1
 sanitize:
-	$(MAKE) clean
-	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
-	UBSAN_OPTIONS=halt_on_error=1 \
-		$(MAKE) test CC=clang CFLAGS="$(SANITIZE_CFLAGS)"
-	$(MAKE) -C $(KILIX_ASSETS_ROOT) test
-	$(MAKE) -C $(KILIX_UI_ROOT) \
+	$(RM) -r build/sanitize
+	mkdir -p "$(SAN_ROOT)"
+	ln -s $(abspath Makefile src tools assets third_party fighter modules) "$(SAN_ROOT)/"
+	$(MAKE) -C "$(SAN_ROOT)" test GAMES_ROOT="$(abspath $(GAMES_ROOT))" \
+		KILIX_UI_BUILD_DIR="$(SAN_SDK)/ui" $(SAN_FLAGS)
+	$(MAKE) -C $(KILIX_ASSETS_ROOT) test BUILD_DIR="$(SAN_SDK)/assets" $(SAN_FLAGS)
+	$(MAKE) -C $(KILIX_UI_ROOT) test BUILD_DIR="$(SAN_SDK)/ui" $(SAN_FLAGS) \
 		KILIX_TOP_DOWN_DIR="$(KILIX_TOP_DOWN_ROOT)" \
-		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)" test
+		SOFT_RASTER_DIR="$(SOFT_RASTER_DIR)"
 
 clean:
-	$(RM) -r build $(BIN)
+	$(RM) -r build $(BIN) kilix-fighter
 
 .PHONY: all clean parity-check parity-sync sdk-check test test-deps sanitize
+
+include fighter/fighter.mk
 
 -include $(DEPENDENCIES)
 

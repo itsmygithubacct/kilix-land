@@ -1,6 +1,6 @@
 # Asset provenance
 
-Every file under `assets/` falls into exactly one of three groups. All of
+Every file under `assets/` falls into exactly one of four groups. All of
 them are licensed under CC BY-NC-SA 4.0 (see [LICENSE](LICENSE)); the source
 code is MIT (see the repository's top-level `LICENSE`). No third-party asset
 packs, recordings, fonts or samples are included.
@@ -70,3 +70,11 @@ library only).
 | `audio/land/music-title.wav` | `5939672e335f…` |
 | `audio/land/music-trial.wav` | `48d960cc56a2…` |
 | `audio/land/stamp.wav` | `df3bff12bf97…` |
+
+## 4. Kilix Fighter
+
+[The Fighter asset notes](fighter/README.md) document the 20 new animation
+sheets, four stage backdrops, title, logo and synthesized sound bank. The
+artwork uses character references from the four source games. See the
+[generation records](fighter/prompts.json), [atlas hashes](fighter/manifest.json)
+and [audio hashes](fighter/audio/manifest.json).
