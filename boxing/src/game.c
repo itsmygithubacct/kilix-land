@@ -10,7 +10,7 @@ const char *const kb_settings[]={"CPU level","Rounds","Round length","Punch cues
                                  "Screen motion","Music","Effects"};
 const int kb_choices[]={3,3,3,2,2,11,11};
 const int kb_seconds[]={30,45,60};
-const char *const kb_levels[]={"Rookie","Club","Pro"};
+const char *const kb_levels[]={"Rookie","Club","Pro","Club+"};
 const char *const kb_breaks[]={"Recover extra health","Refill stamina and recover faster",
                                "Gain 40 power and stronger counters"};
 
@@ -23,7 +23,8 @@ void kb_open(kb_game *g,kb_screen screen,int choice)
 {
     g->screen=screen;
     g->choice=choice;
-    g->age=g->idle=0;
+    g->age=g->idle=g->resume_ticks=0;
+    g->menu_delay=screen==CARD?KF_MENU_DELAY:0;
 }
 
 void kb_init(kb_game *g,uint32_t seed)
@@ -83,8 +84,9 @@ void kb_book(kb_game *g,int id)
 int kb_difficulty(const kb_game *g)
 {
     if (g->mode!=CIRCUIT) return g->level;
-    int leg=g->save.tour.leg;
-    return kf_clamp(g->level-(leg<2)+(leg==KB_PATH-1 && g->level>0),0,2);
+    const kb_tour *t=&g->save.tour;
+    if (t->leg==KB_PATH-1 && t->difficulty==1) return KB_TITLE;
+    return kf_clamp(t->difficulty-(t->leg<2),0,2);
 }
 
 void kb_fight(kb_game *g)
@@ -95,7 +97,7 @@ void kb_fight(kb_game *g)
     else kb_start(m,g->fighter[0],g->fighter[1],g->rounds,kb_seconds[g->length],
                   kf_random(&g->rng));
     m->level=kb_difficulty(g);
-    if (g->mode==CIRCUIT) m->p[0].power=g->save.tour.warmup*10;
+    if (g->mode==CIRCUIT) kb_apply_camp(m->p,g->save.tour.warmup);
     if (g->mode==PRACTICE && !school) {
         m->spar=true;
         m->phase=LIVE;
@@ -105,7 +107,7 @@ void kb_fight(kb_game *g)
     }
     g->replay.next=g->replay.seen=g->replay.best=0;
     g->replay.count=g->replay.tail=0;
-    g->champion=false;
+    g->champion=g->pending_loss=false;
     kb_open(g,ARENA,0);
 }
 
@@ -132,7 +134,7 @@ void kb_begin_drill(kb_game *g,kb_lesson lesson)
 
 static void home(kb_game *g)
 {
-    g->camp_gym=false;
+    g->camp_gym=g->pending_loss=false;
     kb_open(g,HOME,g->home);
 }
 
@@ -211,6 +213,11 @@ static void record_result(kb_game *g)
     kb_match *m=&g->match;
     if (g->mode==LOCAL) return;
     kb_save *s=&g->save;
+    /* Replace the opening-bell forfeit with the actual outcome exactly once. */
+    if (g->pending_loss) {
+        --s->losses;
+        g->pending_loss=false;
+    }
     bool won=m->winner==0;
     uint32_t *stat=won?&s->wins:m->winner<0?&s->draws:&s->losses;
     if (*stat<UINT32_MAX) ++*stat;
@@ -266,7 +273,14 @@ static void arena(kb_game *g,kf_keys a,kf_keys b)
         if (a.tap&BOXES) g->ranges=!g->ranges;
         b=kb_partner(m,g->dummy);
     } else if (g->mode!=LOCAL) b=kb_cpu(m,1,m->level);
+    bool first_bell=g->mode==CIRCUIT && m->phase==INTRO && !m->round;
     kb_step(m,a,b);
+    if (first_bell && m->phase==LIVE && g->save.losses<UINT32_MAX) {
+        /* Closing or restarting an active championship bout costs one loss.
+         * A legitimate win or draw removes this provisional loss. */
+        ++g->save.losses;
+        g->pending_loss=g->dirty=true;
+    }
     g->sounds|=m->sounds;
     kb_capture(g);
     if (m->phase==FINISHED && g->mode!=ATTRACT) record_result(g);
@@ -412,7 +426,12 @@ static void navigate(kb_game *g,int dx,int dy,bool confirm,bool back)
         break;
     case SETUP: setup(g,dx,confirm,back); break;
     case PAUSED:
-        if (back || (confirm && !row)) kb_open(g,g->paused_from,0);
+        if (back || (confirm && !row)) {
+            kb_open(g,g->paused_from,0);
+            bool timed=g->screen==TRAIN?g->gym.time>=0:
+                (!g->match.spar && (g->match.phase==LIVE || g->match.phase==COUNTING));
+            if (timed) g->resume_ticks=90;
+        }
         else if (confirm && row==1) {
             if (g->paused_from==TRAIN) kb_begin_drill(g,g->lesson);
             else kb_fight(g);
@@ -461,7 +480,7 @@ void kb_update(kb_game *g,kf_keys a,kf_keys b)
     g->sounds=0;
     ++g->tick;
     g->age=(g->age+1)%360000;
-    unsigned tap=a.tap|b.tap;
+    unsigned tap=kf_menu_taps((kf_keys[2]){a,b},&g->menu_delay);
     if (tap&QUIT) { g->quit=true; return; }
     if (g->screen==REPLAY || (g->screen==CARD && (tap&BOXES))) {
         kb_watch(g,tap);
@@ -475,6 +494,12 @@ void kb_update(kb_game *g,kf_keys a,kf_keys b)
         kb_open(g,PAUSED,0);
         if (tap&HELP) help(g);
         cue(g,CANCEL);
+        return;
+    }
+    if (g->resume_ticks) {
+        if (g->screen==TRAIN && (tap&RESET)) kb_begin_drill(g,g->lesson);
+        else if (tap&(OK|HAND)) g->resume_ticks=0;
+        else --g->resume_ticks;
         return;
     }
     if (g->screen==TRAIN) { work(g,a); return; }

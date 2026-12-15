@@ -92,6 +92,8 @@ bool kb_preview(kf_paint *v,const char *directory)
     tap(&g,PAUSE);
     FRAME("pause");
     tap(&g,PAUSE);
+    FRAME("resume-timer");
+    tap(&g,OK);
     g.match.p[1].hp=1;
     for (int i=0;i<70 && g.match.phase==LIVE;i++) tap(&g,i%10?0:FOOT);
     for (int i=0;i<45;i++)
@@ -140,6 +142,11 @@ bool kb_preview(kf_paint *v,const char *directory)
     tap(&g,GUARD|ART);
     for (int t=0;t<84;t++) tap(&g,0);
     FRAME("graduate");
+    kb_lesson_start(&g,6);
+    g.layout[0]=KF_PAD;
+    for (int t=0;t<66;++t) tap(&g,0);
+    FRAME("coach-pad");
+    g.layout[0]=KF_DEFAULT;
     kb_open(&g,OPTIONS,0);
     FRAME("options");
     kb_open(&g,GUIDE,0);
@@ -156,6 +163,13 @@ bool kb_preview(kf_paint *v,const char *directory)
     FRAME("collection");
     kb_open(&g,ENDING,0);
     FRAME("champion");
+    kb_book(&g,0);
+    g.save.tour.leg=KB_PATH-1;
+    g.save.tour.warmup=3;
+    kb_open(&g,RESUME,0);
+    FRAME("resume-final");
+    tap(&g,OK);
+    FRAME("camp-final");
 #undef FRAME
     printf("PASS Kilix Boxing previews in %s\n",directory);
     return true;

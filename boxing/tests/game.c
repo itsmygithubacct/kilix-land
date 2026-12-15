@@ -106,6 +106,11 @@ static void controls(void)
     key('g');
     key(KITTYKB_KEY_ESCAPE);
     assert(g.screen==ARENA && !g.quit && !memcmp(&frozen,&g.match,sizeof frozen));
+    assert(g.resume_ticks==90);
+    idle(89);
+    assert(g.resume_ticks==1 && !memcmp(&frozen,&g.match,sizeof frozen));
+    press(OK);
+    assert(!g.resume_ticks && !memcmp(&frozen,&g.match,sizeof frozen));
     pad(0,KITTYIN_GAMEPAD_AXIS,0,21000);
     pad(1,KITTYIN_GAMEPAD_AXIS,6,-21000);
     for (int i=0;i<18;i++) kb_input(&in,&g);
@@ -366,6 +371,59 @@ static void score(int side)
     assert(g.screen==CARD);
 }
 
+static void bell(void)
+{
+    static const int levels[3][KB_PATH]={
+        {0,0,0,0,0,0},{0,0,1,1,1,KB_TITLE},{1,1,2,2,2,2}
+    };
+    for (int i=0;i<3;i++) for (int j=0;j<KB_PATH;j++) {
+        start();
+        g.save.setting[LEVEL]=i;
+        kb_book(&g,1);
+        g.save.tour.leg=j;
+        click(CAMP,2);
+        g.save.setting[LEVEL]=(i+1)%3;
+        click(HOME,0);
+        assert(g.screen==RESUME && kb_difficulty(&g)==levels[i][j]);
+        click(RESUME,0);
+        assert(kb_difficulty(&g)==levels[i][j]);
+        click(CAMP,0);
+        assert(g.match.level==levels[i][j]);
+    }
+
+    start();
+    kb_book(&g,0);
+    click(CAMP,0);
+    press(PAUSE);
+    click(PAUSED,1);
+    assert(!g.pending_loss && !g.save.losses && g.match.phase==INTRO);
+    press(OK);
+    assert(g.pending_loss && g.save.losses==1 && g.match.phase==LIVE);
+    press(PAUSE);
+    click(PAUSED,1);
+    assert(g.save.losses==1 && !g.pending_loss);
+    idle(86);
+    assert(g.pending_loss && g.save.losses==2);
+    press(PAUSE);
+    click(PAUSED,3);
+    assert(g.screen==HOME && !g.pending_loss && g.save.losses==2 && g.save.active);
+    click(HOME,0);
+    click(RESUME,0);
+    for (int side=-1;side<=1;side++) {
+        click(CAMP,0);
+        press(OK);
+        assert(g.pending_loss && g.save.losses==3);
+        score(side);
+        assert(!g.pending_loss && g.save.losses==2u+(side==1));
+        for (int i=0;i<60;++i) press(i%2?HAND:FOOT);
+        assert(g.screen==CARD);
+        press(OK);
+    }
+    assert(g.save.wins==1 && g.save.draws==1 && g.save.losses==3);
+    assert(g.save.tour.leg==1);
+    puts("PASS saved level and title step, bell forfeits, final scores and button carryover");
+}
+
 static void championship(void)
 {
     start();
@@ -389,7 +447,7 @@ static void championship(void)
             click(EVALUATION,2);
             assert(g.screen==CAMP && t->warmup==3);
             click(CAMP,0);
-            assert(g.match.p[0].power==30);
+            assert(g.match.p[0].power==KB_POWER);
             score(1);
             click(CARD,0);
             assert(!t->leg && g.save.losses==1 && t->warmup==3);
@@ -540,6 +598,14 @@ static void saves(void)
     assert(g.screen==CAMP && g.fighter[0]==19 && g.fighter[1]==saved.tour.rivals[3]);
     assert(g.save.tour.kos==2 && g.save.tour.warmup==2);
     assert(!memcmp(g.save.tour.rivals,saved.tour.rivals,sizeof saved.tour.rivals));
+    click(CAMP,0);
+    press(OK);
+    assert(g.pending_loss && kb_store(&g,&store));
+    kilixstate_store_close(&store);
+    start();
+    kb_load(&g,&store,base);
+    assert(!g.save_error && !g.pending_loss && g.save.losses==1 &&
+           g.save.tour.leg==3 && g.save.tour.warmup==2);
     /* An intact checksum on an impossible tour must still fail on load. */
     g.save.tour.rivals[0]=19;
     g.dirty=true;
@@ -656,6 +722,7 @@ int main(void)
     training();
     school_timing();
     school();
+    bell();
     championship();
     highlight();
     saves();

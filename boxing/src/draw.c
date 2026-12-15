@@ -566,6 +566,15 @@ void kb_draw(kf_paint *v,const kb_game *g)
     if (s==ARENA || s==REPLAY) ring(v,g);
     if (s==TRAIN) kb_drill_screen(v,g);
     if (g->screen!=TRAIN && g->screen!=ARENA && g->screen!=REPLAY) kb_menu(v,g);
+    if (g->resume_ticks) {
+        char text[48];
+        const kf_labels *k=kf_controls(g->layout[0],0);
+        kf_slab(v,338,177,259,137,20,DEEP,237);
+        snprintf(text,sizeof text,"%d",(g->resume_ticks+29)/30);
+        kb_label(v,CENTER,480,195,61,120,BRASS,text);
+        snprintf(text,sizeof text,"%s   Resume now",k->ok);
+        kb_label(v,CENTER,480,276,16,222,PAPER,text);
+    }
     if (g->save_error) {
         kf_box(v,0,0,KF_W,18,DEEP,222);
         kf_type(v,CENTER,480,3,12,RED,"Records unavailable   /   Playing in memory");

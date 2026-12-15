@@ -31,7 +31,7 @@ static void position(kb_match *m,int i)
     *p=(kb_boxer){
         .id=p->id,.hp=p->hp,.max_hp=p->max_hp,.gas=p->gas,.power=p->power,
         .x=i?667:293,.brain={.seed=p->brain.seed},.drops=p->drops,.peak=p->peak,
-        .boost=p->boost
+        .boost=p->boost,.camp=p->camp
     };
 }
 
@@ -43,11 +43,23 @@ void kb_start(kb_match *m,int a,int b,int rounds,int seconds,uint32_t seed)
     for (int i=0;i<2;i++) {
         kb_boxer *p=m->p+i;
         p->id=kf_clamp(i?b:a,0,KF_COUNT-1);
-        p->hp=p->max_hp=(1100+kf_cast[p->id].life)/2;
+        p->hp=p->max_hp=(3100+kf_cast[p->id].life)/4;
         p->gas=KB_GAS;
         p->brain.seed=kf_random(&seed);
         position(m,i);
     }
+}
+
+int kb_start_power(int medal)
+{
+    static const int power[]={0,25,55,KB_POWER};
+    return power[kf_clamp(medal,0,3)];
+}
+
+void kb_apply_camp(kb_boxer *p,int medal)
+{
+    p->camp=kf_clamp(medal,0,3);
+    p->power=kb_start_power(p->camp);
 }
 
 static void push(kb_boxer *p,kf_keys k)
@@ -103,6 +115,10 @@ static void consume(kb_match *m,int i)
             return;
         }
         int cost=kb_shots[move].cost;
+        /* A clean lead sets up a more economical cross. Conditioning
+         * carries between rounds but expires with the championship bout. */
+        if (move==REAR && p->last==STRAIGHT && p->link) cost-=35;
+        cost=cost*(100-4*p->camp)/100;
         if (p->gas<cost) {
             announce(p,EXHAUSTED);
             return;
@@ -230,10 +246,11 @@ static contact sample(const kb_match *m,int i)
         c.what=HIT;
         c.counter=p->counter>0 || d->exposed>0 ||
             (d->move && kd_frame(kb_shots[d->move].time,(unsigned)d->elapsed)==KD_RECOVERY);
-        int damage=shot->damage*(100+kf_cast[p->id].strength)/294;
+        int damage=shot->damage*(200+kf_cast[p->id].strength)/441;
         kb_style style=kb_roster[p->id].style;
         if (style==SLUGGER && (kind==HOOK || kind==UPPER)) damage=damage*115/100;
         if (style==OUTSIDE && kind==STRAIGHT) damage=damage*128/100;
+        if (move==REAR && p->link && p->last==STRAIGHT) damage=damage*110/100;
         if (c.counter) damage=damage*(style==COUNTER?135:125)/100;
         if (kind==UPPER && (d->bent||d->low)) damage=damage*135/100;
         if (p->combo>=2) damage=damage*83/100;
@@ -340,7 +357,7 @@ static void credit(kb_match *m,int i,contact c)
     p->link=31;
     p->combo++;
     if (kb_roster[p->id].style==PRESSURE && p->combo>=2)
-        p->gas=kf_clamp(p->gas+25,0,KB_GAS);
+        p->gas=kf_clamp(p->gas+17,0,KB_GAS);
     if (p->combo>p->peak) p->peak=p->combo;
     if (p->combo>a->best) a->best=p->combo;
     a->landed++;

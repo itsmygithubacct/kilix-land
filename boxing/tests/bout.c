@@ -47,6 +47,15 @@ static void test_gloves(void)
         far.p[0].power=KB_POWER;
         attack(&far,keys[a],none);
         assert(far.p[1].hp==far.p[1].max_hp);
+        for (int medal=1;medal<=3;++medal) {
+            static const int power[]={0,25,55,KB_POWER};
+            kb_match trained=setup();
+            kb_apply_camp(trained.p,medal);
+            assert(trained.p->power==power[medal] && !trained.p[1].camp);
+            if (a==SPECIAL) trained.p->power=KB_POWER;
+            attack(&trained,keys[a],none);
+            assert(trained.p->gas==KB_GAS-kb_shots[a].cost*(100-4*medal)/100);
+        }
     }
     kb_match m=setup();
     m.p[0].power=KB_POWER-1;

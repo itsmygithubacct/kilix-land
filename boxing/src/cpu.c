@@ -41,10 +41,11 @@ static kb_move choose(kb_boxer *p,const kb_boxer *d,int gap,int level)
     if (d->high && gap<226 && r<45+level*20) return BODY;
     if (gap<203 && (d->bent || d->low) && r<60+level*15) return UPPER;
     if (gap>232) return REAR;
+    if (r<12 && gap<215) return BODY;
     if (style==OUTSIDE && r<33) return STRAIGHT;
-    if (style==PRESSURE && r<21) return BODY;
-    if (gap<198 && (r<16 || (style==SLUGGER && r<34))) return UPPER;
-    if (gap<209 && (r<40 || (style==SLUGGER && r<62))) return HOOK;
+    if (style==PRESSURE && r<20) return BODY;
+    if (gap<198 && (r<16 || (style==SLUGGER && r<28))) return UPPER;
+    if (gap<209 && (r<40 || (style==SLUGGER && r<51))) return HOOK;
     if (gap<221 && r>82) return BODY;
     if (style==COUNTER && p->counter) return REAR;
     return r%2?REAR:STRAIGHT;
@@ -52,6 +53,8 @@ static kb_move choose(kb_boxer *p,const kb_boxer *d,int gap,int level)
 
 kf_keys kb_cpu(kb_match *m,int side,int level)
 {
+    bool title=level==KB_TITLE;
+    if (title) level=1;
     if (m->phase!=LIVE) return between(m,side,level);
     kb_boxer *p=m->p+side;
     kb_brain *b=&p->brain;
@@ -67,9 +70,22 @@ kf_keys kb_cpu(kb_match *m,int side,int level)
 
     /* React once per visible windup. The CPU never reads player input or
      * the pending command queue, even on the highest difficulty. */
+    if (b->memory && !--b->memory) b->observed=IDLE;
     if (!d->move) b->reaction=0;
-    else if (!d->elapsed && !d->spent)
-        b->reaction=10-3*level+roll(b)%5-(style==COUNTER?1:0);
+    else if (!d->elapsed && !d->spent) {
+        b->repetitions=d->move==b->observed?kf_clamp(b->repetitions+1,1,4):1;
+        b->observed=d->move;
+        b->memory=2*KF_HZ;
+        int reaction=level==2?5:title?6:level==1?7:10;
+        if (level && b->repetitions>=3) {
+            /* Meet a familiar punch late enough to parry. Raising the
+             * guard immediately against a slow shot drains stamina. */
+            reaction-=b->repetitions==4?3:2;
+            int parry=kb_shots[d->move].time.startup-3;
+            if (reaction<parry) reaction=parry;
+        }
+        b->reaction=reaction+roll(b)%5-(style==COUNTER?1:0);
+    }
     if (b->reaction>0) b->reaction--;
     if (p->stun) {
         b->tell=0;
@@ -95,7 +111,8 @@ kf_keys kb_cpu(kb_match *m,int side,int level)
         return wait;
     }
     if (b->reaction==1 && d->move && !d->spent && gap<kb_reach(d,d->move)+17 &&
-        roll(b)<22+level*21+(style==COUNTER?3:0)) {
+        roll(b)<22+level*21+(title?10:0)+(style==COUNTER?3:0)+
+                (level && b->repetitions>=3?10:0)) {
         kb_move kind=kb_kind(d);
         b->time=12;
         b->held=GUARD;
@@ -130,13 +147,14 @@ kf_keys kb_cpu(kb_match *m,int side,int level)
     }
     kb_move move=choose(p,d,gap,level);
     if (p->gas<kb_shots[move].cost) move=STRAIGHT;
-    b->wait=54-10*level+(68-kf_cast[p->id].speed)/3+roll(b)%42+(style==SLUGGER?-11:style==PRESSURE?10:0);
+    b->wait=55-10*level-(title?5:0)+roll(b)%42+
+            (style==SLUGGER?-4:0);
     b->follow=level && (move==STRAIGHT || move==REAR || move==BODY) &&
-        roll(b)<(level==2?70:35);
+        roll(b)<(level==2?70:title?52:35);
     if (roll(b)<(style==OUTSIDE?22:19)) b->retreat=65;
     if (level<2 && !p->counter && move!=STRAIGHT) {
         b->plan=move;
-        b->tell=level?5:13;
+        b->tell=title?3:level?5:13;
         return wait;
     }
     return action(move);

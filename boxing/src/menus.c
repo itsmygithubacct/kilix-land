@@ -177,7 +177,7 @@ static void resume(kf_paint *v,const kb_game *g)
     char s[64];
     snprintf(s,sizeof s,"%s vs %s",kf_cast[t->hero].name,kf_cast[t->rivals[t->leg]].name);
     kb_label(v,CENTER,480,120,34,780,PAPER,s);
-    snprintf(s,sizeof s,"Bout %d / %d    %s",t->leg+1,KB_PATH,kb_levels[t->difficulty]);
+    snprintf(s,sizeof s,"Bout %d / %d    %s",t->leg+1,KB_PATH,kb_levels[kb_difficulty(g)]);
     kb_label(v,CENTER,480,180,21,445,BRASS,s);
     kb_button_draw(v,g,0,"Continue",NULL);
     kb_button_draw(v,g,1,"New championship",NULL);
@@ -194,7 +194,8 @@ static void camp(kf_paint *v,const kb_game *g)
     heading(v,t->leg==KB_PATH-1?"Title fight":"Championship",s);
     bool holder=t->leg==KB_PATH-1;
     side_card(v,g->fighter[0],0,"Challenger",false,false);
-    side_card(v,g->fighter[1],1,holder?"Title holder":kb_levels[kb_difficulty(g)],true,holder);
+    snprintf(s,sizeof s,"%s%s",holder?"Champion   /   ":"",kb_levels[kb_difficulty(g)]);
+    side_card(v,g->fighter[1],1,s,true,holder);
     for (int j=0;j<KB_PATH;j++) {
         int x=290+64*j;
         kf_box(v,x-2,111,62,62,j==t->leg?BRASS:NAVY,255);
@@ -207,13 +208,17 @@ static void camp(kf_paint *v,const kb_game *g)
         if (j==t->leg) kf_box(v,x,178,58,4,BRASS,255);
     }
     kb_label(v,CENTER,480,207,26,415,PAPER,kb_venues[g->venue]);
-    if (t->warmup) snprintf(s,sizeof s,"Trained    +%d starting power",t->warmup*10);
-    else snprintf(s,sizeof s,"Train to earn starting power");
+    if (t->warmup==3) snprintf(s,sizeof s,"Full power    /    12%% less stamina per punch");
+    else if (t->warmup) snprintf(s,sizeof s,"+%d power    /    %d%% less stamina per punch",
+                                 kb_start_power(t->warmup),4*t->warmup);
+    else snprintf(s,sizeof s,"Train for power and stamina");
     kb_label(v,CENTER,480,260,17,399,t->warmup?MINT:BRASS,s);
     kb_button_draw(v,g,0,"Box",NULL);
     kb_button_draw(v,g,1,"Training gym",NULL);
     kb_button_draw(v,g,2,"Main menu",NULL);
-    kb_footer(v,"Three rounds   /   30 seconds each","Enter   Select     Esc   Back");
+    kb_label(v,CENTER,480,467,14,566,PAPER,"Leaving after the bell counts as a loss.");
+    kb_footer(v,"Three rounds   /   30 seconds each",g->layout[0]==KF_PAD?
+              "A   Select     B   Back":"Enter   Select     Esc   Back");
 }
 
 static void gym(kf_paint *v,const kb_game *g)
@@ -227,7 +232,7 @@ static void gym(kf_paint *v,const kb_game *g)
     int cx=689;
     kb_label(v,CENTER,cx,98,24,412,IVORY,kf_cast[id].name);
     if (!g->camp_gym) kb_label(v,CENTER,cx,139,14,376,BRASS,"<   Left / Right   Change boxer   >");
-    else kb_label(v,CENTER,cx,139,14,391,BRASS,"Medals add 10 / 20 / 30 starting power");
+    else kb_label(v,CENTER,cx,139,14,391,BRASS,"Medals add 25 / 55 / 100 starting power");
     kb_shadow(v,cx,383,91);
     kb_action pose=lesson==HEAVY?DRIVE_IN:lesson==SPEED?LEAD:lesson==ROPE?ROPE_READY:
                    lesson==DEFENSE?COVER:STANCE;
@@ -268,8 +273,12 @@ static void evaluation(kf_paint *v,const kb_game *g)
     kb_button_draw(v,g,0,"Try again",NULL);
     kb_button_draw(v,g,1,"Change drill",NULL);
     kb_button_draw(v,g,2,g->camp_gym?"Return to camp":"Main menu",NULL);
-    kb_footer(v,g->camp_gym?"Your best medal counts for this bout.":"Train to beat your best score.",
-              "Enter   Select     Esc   Gym");
+    if (g->camp_gym && g->save.tour.warmup) {
+        int best=g->save.tour.warmup;
+        snprintf(s,sizeof s,"Best medal    +%d power    /    %d%% less stamina per punch",
+                 kb_start_power(best),4*best);
+    } else snprintf(s,sizeof s,"Train to beat your best score.");
+    kb_footer(v,s,"Enter   Select     Esc   Gym");
 }
 
 static void pause_panel(kf_paint *v,const kb_game *g)
@@ -283,7 +292,9 @@ static void pause_panel(kf_paint *v,const kb_game *g)
         if (i==3) s=g->camp_gym?"Return to camp":g->mode==PRACTICE?"Training gym":"Main menu";
         kb_button_draw(v,g,i,s,NULL);
     }
-    kb_footer(v,"Esc   Resume","Enter   Select");
+    kb_footer(v,g->mode==CIRCUIT && g->pending_loss?"Restarting or leaving counts as a loss.":
+              g->layout[0]==KF_PAD?"Start   Resume":"Esc   Resume",
+              g->layout[0]==KF_PAD?"A   Select":"Enter   Select");
 }
 
 static void result(kf_paint *v,const kb_game *g)
@@ -438,9 +449,9 @@ static void guide(kf_paint *v,const kb_game *g)
             {"Corner","Choose health, stamina or a counter boost."}
         },{
             {"Road to gold","Win six bouts to earn your boxer's belt."},
-            {"Camp","A drill medal adds up to 30 starting power."},
+            {"Camp","Gold grants full power and 12% cheaper punches."},
             {"Two players","P1 uses WASD + F G H R. P2 uses arrows + J K L I."},
-            {"Solo","Both layouts work. The gym shows P1 keys."},
+            {"Solo","Prompts follow your keyboard or gamepad."},
             {"Sparring","M changes partner behavior. V shows reach."},
             {"Menu","Esc or P pauses. Select Exit on the main menu."}
         }

@@ -21,7 +21,7 @@ Building needs GNU Make, a C11 compiler, POSIX threads and zlib headers.
 The terminal needs Kitty graphics and keyboard press and release events.
 
 **Start with Training gym → Boxing school.** Pick your boxer with Left
-or Right. Hold D until the red reach marker reaches your partner, then
+or Right. Hold D until the reach marker turns green, then
 tap F. In lesson two, press F again and tap G as the jab lands. When both
 punches connect, the next lesson starts automatically.
 
@@ -35,7 +35,8 @@ Use arrows or WASD in menus. Enter, Space or a jab confirms. Esc or the
 cross button goes back. You can also click a menu item or corner treatment.
 **Esc or P** pauses and resumes. **F1** opens the move list. **Q is unbound.**
 To quit, choose Main menu and then Exit. Both layouts work in solo play.
-The gym shows player one's keys.
+Prompts follow your last keyboard layout or gamepad. Live bouts and timed
+drills give you a short countdown after a pause. Press Enter or jab to skip it.
 
 | Action | Red corner | Blue corner | Gamepad |
 | --- | --- | --- | --- |
@@ -55,29 +56,32 @@ The gym shows player one's keys.
 Gamepads use the common Linux button order. The first two shoulder
 buttons change sparring behavior and reset the exercise. Select toggles
 the reach display or opens a highlight from the scorecard. Losing focus
-or disconnecting a pad pauses play.
+or disconnecting a pad pauses play. See [controller setup](../cabinet/PLAY.md#controllers)
+to select different devices or button orders.
 
 ## Training
 
 Boxing school covers the jab, one-two, body shot, uppercut, high and low
 guards, a slip followed by a counter, and a signature. Every exercise uses
-the same simulation as a bout. T retries the current lesson. In the
-four scored drills, T starts a fresh 30-second run.
+the same simulation as a bout. The coach allows extra time to slip.
+Tap Up on the cue, then jab as the punch misses. T and Pause → Restart
+retry the current lesson. In the four scored drills, T starts a fresh
+30-second run.
 
 | Drill | Goal | Bronze | Silver | Gold |
 | --- | --- | ---: | ---: | ---: |
-| Heavy bag | Follow the gold row. Finish each combination for 100 extra points. | 1,000 | 2,500 | 4,800 |
+| Heavy bag | Follow the gold row. Finish each combination for 100 extra points. | 1,000 | 2,500 | 9,000 |
 | Speed bag | Alternate jab and cross as the marker passes through green. | 1,200 | 3,100 | 5,600 |
 | Jump rope | Tap Up once per pass. The tempo rises every five seconds. | 1,200 | 2,900 | 5,100 |
-| Defense | Match the guard, duck or slip cue at center. Punch back for 100 extra points. | 700 | 1,750 | 3,400 |
+| Defense | Hold the guard or duck through the line, or tap to slip in green. Counter for 100 extra points. | 700 | 1,750 | 3,400 |
 
 Clean repetitions build a streak. A perfect repetition earns another 40
 points. In the two rhythm drills the first tap spends your attempt for
 that beat. Records keeps each best score, medal and the boxer who earned it.
 
-| Heavy bag | Jump rope |
-| --- | --- |
-| ![Follow the highlighted combination](../docs/boxing/heavy.jpg) | ![Jump on the beat](../docs/boxing/rope.jpg) |
+| Heavy bag | Jump rope | Defense |
+| --- | --- | --- |
+| ![Follow the highlighted combination](../docs/boxing/heavy.jpg) | ![Jump on the beat](../docs/boxing/rope.jpg) | ![Hold guard through the line](../docs/boxing/defense.jpg) |
 
 **Free sparring** has no clock or knockouts. Pick a partner, then press M
 to cycle between standing, high guard, low guard, jabs, body shots and
@@ -95,10 +99,16 @@ punch cues, screen motion and separate volume levels.
 
 **Championship** is a six-bout run through Switchyard Gym, Rain City
 Pier, Sunspire Bowl and Orbit Garden. Expect three crew members followed
-by three rivals. Each match lasts up to three 30-second rounds. Train
-in camp to start the bout with 10, 20 or 30 extra power for bronze,
-silver or gold. The best medal counts once. Keep it through retries until
-you win. Returning to the main menu preserves your place in the run.
+by three rivals. Each match lasts up to three 30-second rounds. On the
+default Club setting the first two rivals fight at Rookie, the next three
+at Club and the champion at Club+, between Club and Pro. Rookie stays at
+Rookie throughout. Pro opens with two Club opponents. The setting sticks
+with the saved run. Returning to the menu preserves your place. After
+the opening bell, restarting or leaving a bout counts as a loss.
+
+Train in camp to earn **25, 55 or 100 starting power** for bronze, silver
+or gold. Punches cost **4%, 8% or 12% less stamina** for the entire bout.
+Only your best medal applies. You keep it through retries until you win.
 
 ### In the ring
 
@@ -106,7 +116,9 @@ The large bar is health, the green bar is stamina, and the gold bar
 powers your signature. Start with a jab, follow with a cross or body
 shot, then try a hook or uppercut. You can enter the next punch during
 the brief freeze on a clean hit. A miss leaves you open. Lower your
-guard and rest between combinations to recover stamina.
+guard and rest between combinations to recover stamina. A cross after
+a clean jab costs less stamina and hits harder. Club and tougher opponents
+learn to anticipate a repeated punch.
 
 A high guard stops head shots. A low guard stops body shots. Raise
 the right guard just before contact to parry an ordinary punch. Duck
@@ -141,7 +153,8 @@ next round. **Study tape** adds 40 power and strengthens counters.
 | ![Tap a punch in green to rise](../docs/boxing/count.jpg) | ![Choose between three corner treatments](../docs/boxing/corner.jpg) |
 
 Three judges weigh clean hits, damage and defense differently. A round
-winner gets ten points. Knockdowns affect the margin. Two or more judges
+winner gets ten points. Stars beside your health show falls you took.
+The scorecard counts knockdowns you scored. Two or more judges
 must agree to award a decision. A draw in Championship gives you a retry.
 
 After a bout with a highlight, press **V** on the scorecard for the

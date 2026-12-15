@@ -8,7 +8,7 @@
 /* All timing in 60 Hz simulation ticks. Positive x points right. */
 enum { KB_SEED=0x27d12b77, KB_JUDGES=3, KB_ROUNDS=5, KB_GAS=1000,
        KB_POWER=100, KB_COUNT_BEAT=36, KB_GAP=164, KB_LOW=134, KB_HIGH=826,
-       KB_PUNCHES=HAND|FOOT|ART, KB_NO_WINNER=-1, KB_SLIP=16 };
+       KB_PUNCHES=HAND|FOOT|ART, KB_NO_WINNER=-1, KB_SLIP=16, KB_TITLE=3 };
 typedef enum kb_move {
     IDLE, STRAIGHT, REAR, HOOK, BODY, UPPER, SPECIAL, KB_MOVES
 } kb_move;
@@ -54,13 +54,14 @@ typedef struct kb_round {
 typedef struct kb_brain {
     uint32_t seed;
     int wait, time, follow, retreat, reaction, tell;
-    kb_move plan;
+    kb_move plan, observed;
+    int repetitions, memory;
     unsigned held;
 } kb_brain;
 typedef struct kb_boxer {
     int id, x, hp, max_hp, gas, power, rest, stun, guard_time, blocks;
     int lean, duck, step, rush, step_lock, exposed, winded;
-    int combo, link, peak, drops, rise, target, attempt, boost;
+    int combo, link, peak, drops, rise, target, attempt, boost, camp;
     bool high, low, bent, moving, connected, spent, ready, body_hurt;
     kb_move move, last;
     int elapsed, hit_flash, counter, notice_time;
@@ -94,6 +95,8 @@ extern const char *const kb_venues[KF_WORLDS];
 
 void kb_start(kb_match *m,int a,int b,int rounds,int seconds,uint32_t seed);
 void kb_step(kb_match *m,kf_keys a,kf_keys b);
+void kb_apply_camp(kb_boxer *p,int medal);
+int kb_start_power(int medal);
 void kb_judge_round(kb_match *m);
 void kb_decide(kb_match *m);
 kb_stats kb_totals(const kb_match *m,int side);

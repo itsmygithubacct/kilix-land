@@ -46,15 +46,15 @@ typedef struct kb_game {
     kb_mode mode;
     kb_lesson lesson;
     int choice, home, saved_choice, side, fighter[2], venue, rounds, length, level;
-    int dummy, age, idle, page, best_before;
+    int dummy, age, idle, page, best_before, resume_ticks, menu_delay;
     uint32_t rng, tick;
     unsigned sounds;
-    bool camp_gym, champion, quit, save_error, dirty, ranges;
+    bool camp_gym, champion, quit, save_error, dirty, ranges, pending_loss;
 } kb_game;
 typedef struct kb_rect { int x,y,w,h; } kb_rect;
 
 extern const int kb_choices[KB_SETTINGS],kb_seconds[3];
-extern const char *const kb_settings[KB_SETTINGS],*const kb_levels[3];
+extern const char *const kb_settings[KB_SETTINGS],*const kb_levels[KB_TITLE+1];
 extern const char *const kb_home[8],*const kb_pause[4],*const kb_breaks[KB_BREAKS];
 extern const char *const kb_class_names[KB_CLASSES];
 bool kb_jab_in_range(const kb_game *g);

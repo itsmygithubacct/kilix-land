@@ -46,7 +46,7 @@ after returning to choose a menu item.
 
 ## Your first boxing match
 
-Start with Training gym → Boxing school. Hold D to approach, tap F to
+Start with Training gym → Boxing school. Hold D until green, tap F to
 jab, then tap G as your jab lands. Hold S and punch to go to the body.
 Hold W and tap H to throw an uppercut. When your power bar is full,
 hold R and tap H for your signature. F1 opens the guide.
@@ -58,7 +58,9 @@ on the scorecard to watch a highlight, then Esc to return.
 Practice on the heavy bag, speed bag and jump rope or try the defense
 drill. In free sparring, M changes your partner's behavior, V displays
 reach and T resets. During Championship, the best medal earned in
-camp adds starting power for the next fight.
+camp adds starting power and lowers stamina costs. Gold fills the bar
+and saves 12% per punch. Leaving or restarting a championship bout
+after the bell counts as a loss. The default Club run ends at Club+.
 
 ## Your first wrestling match
 
