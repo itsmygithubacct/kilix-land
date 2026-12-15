@@ -8,7 +8,26 @@ KC_FLAGS := $(KILIX_GAME_KIT_CPPFLAGS) $(KILIX_ASSETS_CPPFLAGS) \
 	$(KILIX_DUEL_CPPFLAGS) -Icabinet
 KC_GAME := build/cabinet/controller.o build/cabinet/letter.o build/cabinet/canvas.o build/cabinet/mix.o
 KC_HOST := build/cabinet/host.o
-KC_LIBS := $(KILIX_DUEL_LIB) $(KILIX_ASSETS_LIB) $(KILIX_GAME_KIT_LIB)
+# Keep the Land/conservatory SDK pair untouched. Build the cabinet against
+# the pinned kit with its terminal fixes applied only to build-directory
+# copies. A caller supplying another game kit owns its terminal version.
+KC_KIT := $(KILIX_GAME_KIT_LIB)
+ifeq ($(KILIX_GAME_KIT_ROOT),$(abspath third_party/kilix-game-kit))
+KC_TERM := $(abspath build/cabinet/terminal)
+KC_KIT := $(KC_TERM)/kit/libkilix-game-kit.a
+$(KC_KIT): $(KILIX_GAME_KIT_BUILD_INPUTS) cabinet/terminal.patch cabinet/cabinet.mk
+	@mkdir -p $(KC_TERM)/framebuffer $(KC_TERM)/input
+	cp -R $(KITTY_FRAMEBUFFER_DIR)/include $(KITTY_FRAMEBUFFER_DIR)/src $(KC_TERM)/framebuffer/
+	cp -R $(KITTY_INPUT_DIR)/include $(KITTY_INPUT_DIR)/src $(KC_TERM)/input/
+	patch --batch --fuzz=0 -s -p1 -d $(KC_TERM) < cabinet/terminal.patch
+	$(MAKE) -C $(KILIX_GAME_KIT_ROOT) BUILD_DIR=$(@D) \
+		KITTYFB_DIR=$(KC_TERM)/framebuffer KITTYIN_DIR=$(KC_TERM)/input $@
+
+build/cabinet/host.o build/cabinet/test-terminal.o: $(KC_KIT)
+build/cabinet/host.o build/cabinet/test-terminal.o: private KC_FLAGS := \
+	-I$(KC_TERM)/framebuffer/include -DKC_TERMINAL_FIXES $(KC_FLAGS)
+endif
+KC_LIBS := $(KILIX_DUEL_LIB) $(KILIX_ASSETS_LIB) $(KC_KIT)
 KC_DEPS := $(KC_GAME) $(KC_HOST) build/cabinet/cast.o build/cabinet/test-terminal.o \
 	build/cabinet/test-canvas.o build/cabinet/test-input.o build/cabinet/record.o
 
@@ -39,7 +58,7 @@ $(KILIX_GAME_KIT_TEST_LIB): $(KILIX_GAME_KIT_ROOT)/Makefile \
 	$(MAKE) -C $(KILIX_GAME_KIT_ROOT) \
 		BUILD_DIR=$(KILIX_GAME_KIT_BUILD_DIR) $(KILIX_GAME_KIT_TEST_LIB)
 endif
-build/cabinet/test-terminal: build/cabinet/test-terminal.o $(KILIX_GAME_KIT_TEST_LIB) $(KILIX_GAME_KIT_LIB)
+build/cabinet/test-terminal: build/cabinet/test-terminal.o $(KILIX_GAME_KIT_TEST_LIB) $(KC_KIT)
 	$(CC) $(CFLAGS) -o $@ $^ $(KILIX_GAME_KIT_LDLIBS) -lutil
 
 .PHONY: duel-test

@@ -3,6 +3,10 @@
  * time so this test needs no monitor, audio device, user data or controller. */
 #include "kilix_game_test.h"
 #include "kilix_game_loop.h"
+#ifdef KC_TERMINAL_FIXES
+#include "kitty_framebuffer.h"
+#include "kitty_input.h"
+#endif
 
 #include <assert.h>
 #include <errno.h>
@@ -15,6 +19,69 @@
 #include <sys/wait.h>
 #include <termios.h>
 #include <unistd.h>
+
+#ifdef KC_TERMINAL_FIXES
+static void coordinates(void)
+{
+    kittyin_input input;
+    kittyin_event e;
+    kittyin_input_init(&input);
+    kittyin_input_set_pixel_coordinates(&input,true);
+    const char *pixels="\033[<0;0;0M\033[<0;225;233m";
+    kittyin_input_feed(&input,pixels,5);
+    assert(!kittyin_input_next(&input,&e));
+    kittyin_input_feed(&input,pixels+5,strlen(pixels)-5);
+    assert(kittyin_input_next(&input,&e) && e.kind==KITTYIN_EVENT_MOUSE);
+    assert(e.data.mouse.pixel_coordinates && !e.data.mouse.x && !e.data.mouse.y);
+    assert(kittyin_input_next(&input,&e) && e.data.mouse.action==KITTYIN_MOUSE_RELEASE);
+    assert(e.data.mouse.x==225 && e.data.mouse.y==233);
+    kittyin_input_set_pixel_coordinates(&input,false);
+    const char *cells="\033[<0;1;0M\033[<0;1;5M";
+    kittyin_input_feed(&input,cells,strlen(cells));
+    assert(kittyin_input_next(&input,&e) && !e.data.mouse.pixel_coordinates);
+    assert(e.data.mouse.x==0 && e.data.mouse.y==4 && !kittyin_input_next(&input,&e));
+}
+
+/* The interrupted and emergency paths still need a terminator. On a clean
+ * exit, sending it without an open graphics command confuses Kilix. */
+static void restore_packets(void)
+{
+    kilix_test_pty p;
+    assert(kilix_test_pty_open(&p,80,25,640,400));
+    kittyfb_options opt;
+    kittyfb_options_init(&opt);
+    opt.probe_graphics=false;
+    opt.install_winch_handler=false;
+    opt.transport=KITTYFB_TRANSPORT_INLINE;
+    kittyfb_session fb;
+    kittyfb_session_init(&fb);
+    const char *close_packet="\033[?2026l\033\\\033[?2026l";
+    char bytes[4096];
+    for (int mode=0;mode<3;mode++) {
+        assert(!kittyfb_start(&fb,p.slave_fd,p.slave_fd,&opt));
+        assert(kilix_test_read_available(p.master_fd,bytes,sizeof bytes,5)>0);
+        if (mode==2) kittyfb_emergency_restore(&fb);
+        else {
+            /* Stand in for a presenter joined after a short write. */
+            fb.packet_interrupted=mode==1;
+            kittyfb_quiesce(&fb);
+            kittyfb_quiesce(&fb);
+            assert(!fb.packet_interrupted);
+            kittyfb_suspend(&fb);
+        }
+        kittyfb_stop(&fb);
+        ssize_t n=kilix_test_read_available(p.master_fd,bytes,sizeof bytes-1,10);
+        assert(n>0);
+        bytes[n]='\0';
+        assert(strstr(bytes,"\033[?1049l"));
+        if (mode) {
+            assert(strstr(bytes,close_packet)==bytes);
+            assert(!strstr(bytes+strlen(close_packet),"2026l"));
+        } else assert(!strstr(bytes,"2026l"));
+    }
+    kilix_test_pty_close(&p);
+}
+#endif
 
 static bool send_input(int fd,const char *reply)
 {
@@ -75,6 +142,10 @@ static bool exchange(kilix_test_pty *pty,pid_t child)
 int main(int argc,char **argv)
 {
     assert(argc==2);
+#ifdef KC_TERMINAL_FIXES
+    coordinates();
+    restore_packets();
+#endif
     kilix_test_pty pty;
     assert(kilix_test_pty_open(&pty,80,30,640,360));
     struct termios before,after;

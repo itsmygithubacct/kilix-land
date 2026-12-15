@@ -35,6 +35,12 @@ also launch each executable on a pseudoterminal and check that it restores
 terminal modes. `make test` includes Land and all three arcade games.
 
 The default build uses the same SDK revision as the conservatory.
+It needs `patch` to apply `cabinet/terminal.patch` to private copies of
+the pinned framebuffer and input sources in `build/cabinet/terminal`.
+This keeps normal exits free of stray graphics commands, preserves
+recovery after an interrupted write and maps the top left Kilix pixel to
+(0, 0). Supplying a different `KILIX_GAME_KIT_DIR` uses that kit directly.
+
 A newer SDK containing `kilix-duel/include/kilix_duel_floor.h` can supply
 the common module directly. To test only that module in a clean build,
 set `KILIX_DUEL_DIR=/path/to/kilix-game-sdk/kilix-duel`. The compatible

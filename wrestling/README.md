@@ -16,7 +16,7 @@ make kilix-wrestling
 ```
 
 For a new checkout run `git submodule update --init --recursive` first.
-Building requires GNU Make, a C11 compiler, POSIX threads and zlib headers.
+Building requires GNU Make, `patch`, a C11 compiler, POSIX threads and zlib headers.
 Open a Kilix or Kitty tab outside tmux for graphics and keyboard release
 events. A full-screen tab makes the ring and timing meters easier to see.
 

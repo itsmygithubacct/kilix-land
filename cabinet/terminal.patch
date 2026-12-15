@@ -1,0 +1,117 @@
+--- a/framebuffer/include/kitty_framebuffer.h
++++ b/framebuffer/include/kitty_framebuffer.h
+@@ -161,4 +161,7 @@
+     char origin_sequence[32];
+     bool clear_pending;
++    /* A frame packet was only partly accepted by the output terminal.
++     * Only read after the presenter joins or under output_lock. */
++    bool packet_interrupted;
+
+     /* saved terminal state */
+--- a/framebuffer/src/kitty_framebuffer.c
++++ b/framebuffer/src/kitty_framebuffer.c
+@@ -487,4 +487,7 @@
+         if (count > 0) {
+             offset += (size_t)count;
++            if (data == session->packet_buffer) {
++                session->packet_interrupted = offset < size;
++            }
+             stalled_polls = 0;
+             continue;
+@@ -1571,4 +1574,9 @@
+ }
+
++/* Only a truncated image packet needs this recovery prefix. With no
++ * open APC, a bare ST is an invalid command in Kilix. Keep the prefix in
++ * the prebuilt signal handler sequence, where a write can be in flight. */
++static const char close_open_escapes[] = "\x1b[?2026l\x1b\\\x1b[?2026l";
++
+ static bool build_emergency_sequence(kittyfb_session *session)
+ {
+@@ -1583,8 +1591,9 @@
+         session->emergency,
+         sizeof(session->emergency),
+-        "\x1b[?2026l\x1b\\"
++        "%s"
+         "\x1b_Ga=d,d=i,i=%d,q=2\x1b\\"
+         "\x1b_Ga=d,d=i,i=%d,q=2\x1b\\"
+-        "\x1b[?2026l%s%s%s",
++        "%s%s%s",
++        close_open_escapes,
+         session->options.image_id_a,
+         session->options.image_id_b,
+@@ -1688,4 +1697,5 @@
+     session->presenter_running = false;
+     session->presenter_failed = false;
++    session->packet_interrupted = false;
+     session->frame_pending = false;
+     session->clear_pending = false;
+@@ -1887,7 +1897,8 @@
+ static void restore_terminal(kittyfb_session *session)
+ {
+-    if (session->emergency_length > 0) {
+-        (void)write_all(session, session->emergency,
+-                        session->emergency_length);
++    size_t skip = session->packet_interrupted ? 0 : sizeof close_open_escapes - 1u;
++    if (session->emergency_length > skip) {
++        (void)write_all(session, session->emergency + skip,
++                        session->emergency_length - skip);
+     }
+     restore_process_state(session);
+@@ -1963,10 +1974,4 @@
+ void kittyfb_quiesce(kittyfb_session *session)
+ {
+-    /* Ends a synchronized update, then closes any APC the cancelled
+-     * presenter abandoned mid-payload; the second ?2026l covers the case
+-     * where the first one was itself consumed as APC payload. */
+-    static const char close_open_escapes[] =
+-        "\x1b[?2026l\x1b\\\x1b[?2026l";
+-
+     if (session == NULL ||
+         (!session->active && !session->presenter_started)) {
+@@ -1981,6 +1986,8 @@
+     }
+     pthread_mutex_lock(&session->output_lock);
+-    (void)write_all(session, close_open_escapes,
+-                    sizeof close_open_escapes - 1u);
++    if (session->packet_interrupted &&
++        write_all(session, close_open_escapes, sizeof close_open_escapes - 1u)) {
++        session->packet_interrupted = false;
++    }
+     pthread_mutex_unlock(&session->output_lock);
+ }
+--- a/input/src/kitty_input.c
++++ b/input/src/kitty_input.c
+@@ -110,6 +110,9 @@
+
+ static bool parse_mouse(const char *sequence, size_t length,
+-                        kittyin_mouse_event *mouse)
++                        kittyin_mouse_event *mouse, bool pixels)
+ {
++    /* Kilix's SGR pixel reports are relative to the top-left grid pixel.
++     * SGR cell reports use one-based indices. Expose both as zero-based. */
++    const uint32_t origin = pixels ? 0u : 1u;
+     size_t separators[2];
+     size_t separator_count = 0u;
+@@ -134,11 +137,11 @@
+         !parse_decimal(sequence, separators[1] + 1u, length - 1u,
+                        &values[2]) ||
+-        values[1] == 0u || values[2] == 0u ||
++        values[1] < origin || values[2] < origin ||
+         values[1] > (uint32_t)INT32_MAX ||
+         values[2] > (uint32_t)INT32_MAX) return false;
+
+     (void)memset(mouse, 0, sizeof *mouse);
+-    mouse->x = (int32_t)(values[1] - 1u);
+-    mouse->y = (int32_t)(values[2] - 1u);
++    mouse->x = (int32_t)(values[1] - origin);
++    mouse->y = (int32_t)(values[2] - origin);
+     mouse->raw_button = values[0];
+     if ((values[0] & 4u) != 0u) mouse->modifiers |= KITTYKB_MOD_SHIFT;
+@@ -267,5 +270,5 @@
+         event.kind = KITTYIN_EVENT_MOUSE;
+         if (!parse_mouse(input->sequence, input->sequence_length,
+-                         &event.data.mouse)) {
++                         &event.data.mouse, input->pixel_coordinates)) {
+             ++input->stats.malformed_sequences;
+             return;

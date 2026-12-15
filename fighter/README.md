@@ -16,8 +16,8 @@ make kilix-fighter
 ```
 
 For a new checkout, run `git submodule update --init --recursive` first.
-Build with a C11 compiler, GNU Make, zlib development headers and POSIX
-threads. Play in Kilix or another terminal supporting Kitty graphics and
+Build with a C11 compiler, GNU Make, `patch`, zlib development headers
+and POSIX threads. Play in Kilix or another terminal supporting Kitty graphics and
 keyboard press/release events. A 960×540 viewport or larger gives the
 clearest text. The image fits the available space as the window resizes.
 

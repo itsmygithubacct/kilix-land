@@ -17,7 +17,7 @@ make kilix-boxing
 ```
 
 For a fresh checkout, run `git submodule update --init --recursive` first.
-Building needs GNU Make, a C11 compiler, POSIX threads and zlib headers.
+Building needs GNU Make, `patch`, a C11 compiler, POSIX threads and zlib headers.
 The terminal needs Kitty graphics and keyboard press and release events.
 
 **Start with Training gym → Boxing school.** Pick your boxer with Left

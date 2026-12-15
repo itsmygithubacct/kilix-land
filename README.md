@@ -64,6 +64,7 @@ or `./kilix-boxing`.
   elsewhere (tmux and plain xterm included).
 - Linux or another POSIX system with a C11 compiler, `make` and zlib
   (`build-essential zlib1g-dev` on Debian/Ubuntu).
+- The three arcade games use `patch` for their [terminal fixes](cabinet/README.md#targets).
 - Python 3 with Pillow for `make test` and the asset tools
   (`python3 python3-pil`).
 - Optional: a gamepad on Linux (`/dev/input/js0`–`js3`) and an audio device.
